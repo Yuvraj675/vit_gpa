@@ -923,7 +923,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .cloud-forgot { justify-self: end; border: 0; background: transparent; color: var(--text-primary); text-decoration: underline; padding: 4px 0; }
 .cloud-dialog .dialog-actions .btn { width: auto; }
 
-#guest-note { font-size: 11px; color: var(--text-secondary); max-width: 200px; }
+#guest-note { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
 .header-controls { flex-wrap: wrap; justify-content: flex-end; }
 #auth-toast:not(:empty) {
   position: fixed;
@@ -936,4 +936,10 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
   background: var(--bg-subtle);
   color: var(--text-primary);
   font-size: 13px;
+}
+
+@media (max-width: 420px) {
+  .header-top:has(#guest-note:not([hidden])) { flex-wrap: wrap; row-gap: 8px; }
+  .header-controls:has(#guest-note:not([hidden])) { width: 100%; }
+  #guest-note { margin-inline-end: auto; }
 }
