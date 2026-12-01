@@ -16,6 +16,13 @@ for (const mobile of [false,true]) {
     await page.getByText('Plan a target CGPA').click();
     await page.locator('#target').fill('9.6');
     await expect(page.locator('#planner-note')).toContainText('credits you plan');
+    await page.getByLabel('Credits 1',{exact:true}).selectOption('3');
+    const link = page.getByRole('checkbox',{name:/Use subject credits/});
+    await link.check();
+    await expect(page.locator('#planned')).toHaveValue('3');
+    await page.getByLabel('Credits 1',{exact:true}).selectOption('4');
+    await expect(page.locator('#planned')).toHaveValue('4');
+    await link.uncheck();
     await page.locator('#planned').fill('24.5');
     await expect(page.locator('#projection')).toHaveText('9.64');
     await page.locator('#planner').screenshot({path:test.info().outputPath('planner.png')});

@@ -875,7 +875,6 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
   .cloud-submit:active, .btn:active, .calculate-btn-large:active { transform: translateY(1px); }
 }
 
-#use-subject-credits { margin-bottom: 12px; }
 #apply { width: auto; white-space: nowrap; }
 .all-grade-wrapper #bulk { width: 52px; }
 #sync-badge.local { min-height: 32px; font-size: 12px; }
@@ -905,3 +904,14 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 @keyframes calculate-highlight {
   50% { box-shadow: 0 0 0 4px var(--calculate-highlight); }
 }
+
+.planned-field { flex: 1; min-width: 0; }
+#planner .credit-toggle { display: flex; align-items: center; gap: 7px; min-height: 28px; cursor: pointer; color: var(--text-primary); }
+#planner .credit-toggle input {
+  appearance: none; display: grid; place-items: center; flex: 0 0 16px;
+  width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0;
+  border-color: var(--text-secondary); border-radius: 4px; cursor: pointer;
+}
+#planner .credit-toggle input:checked { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+#planner .credit-toggle input:checked::after { content: '✓'; font: 600 12px/1 sans-serif; }
+#planned:read-only { background: var(--bg-subtle); }

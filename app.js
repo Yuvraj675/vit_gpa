@@ -67,7 +67,6 @@ function render() {
   el('count').textContent = slotCount()+' / 20 rows';
   el('add').disabled = sheet.subjects.length >= 20;
   display();
-  projectTarget();
 }
 function display() {
   let result;
@@ -80,14 +79,7 @@ function display() {
   }
   el('credits').textContent = sheet.subjects.reduce((sum,r)=>sum+(r.grades === '-1' ? 0 : Number(r.credits)),0);
   el('calc').classList.toggle('needs-calculation', Boolean(result) && !calculated);
-  const subjectCredits = sheet.subjects.reduce((sum, row) => sum + Number(row.credits), 0);
-  const useCredits = el('use-subject-credits');
-  useCredits.disabled = subjectCredits === 0;
-  useCredits.textContent = 'Use subject credits (' + subjectCredits + ')';
-  useCredits.onclick = () => {
-    el('planned').value = subjectCredits;
-    projectTarget();
-  };
+  projectTarget();
 }
 function changed() {
   calculated = false; display(); el('message').dataset.state = ''; el('message').textContent = ''; persist();
@@ -142,6 +134,11 @@ document.addEventListener('keydown', e => {
 restore();
 
 function projectTarget() {
+  const subjectCredits = sheet.subjects.reduce((sum, row) => sum + Number(row.credits), 0);
+  const linked = el('use-subject-credits').checked;
+  el('subject-credit-total').textContent = '(' + subjectCredits + ')';
+  el('planned').readOnly = linked;
+  if (linked) el('planned').value = subjectCredits || '';
   const target = el('target').value.trim(), planned = el('planned').value.trim();
   const output = el('projection');
   const panel = el('planner-result'), note = el('planner-note');
@@ -168,6 +165,7 @@ function projectTarget() {
   output.textContent = (Math.ceil(Math.max(0,needed)*100-1e-9)/100).toFixed(2);
   note.textContent = 'Across '+planned+' credits to reach '+Number(target).toFixed(2)+' overall.';
 }
+el('use-subject-credits').addEventListener('change', projectTarget);
 for (const id of ['target','planned','prev','completed']) el(id).addEventListener('input',projectTarget);
 
 for (const height of [760, 840]) {
