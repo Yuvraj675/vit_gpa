@@ -208,13 +208,13 @@ function confirmAction(title, message, action, alternate = 'Cancel') {
   });
 }
 
-let toastTimer;
-function showToast(message) {
-  const toast = el('auth-toast');
-  clearTimeout(toastTimer);
+const toastTimers = {};
+function showToast(message, kind = 'success') {
+  const toast = el(kind === 'error' ? 'auth-error-toast' : 'auth-toast');
+  clearTimeout(toastTimers[kind]);
   toast.textContent = message;
   animateFeedback(toast);
-  toastTimer = setTimeout(() => { toast.textContent = ''; }, 5000);
+  toastTimers[kind] = setTimeout(() => { toast.textContent = ''; }, kind === 'error' ? 15000 : 5000);
 }
 
 function animateFeedback(element) {

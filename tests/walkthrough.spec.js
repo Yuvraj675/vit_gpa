@@ -105,3 +105,9 @@ test('bulk grading, keyboard calculation and export round-trip', async ({page})=
   await (await chooser).setFiles(file);
   await expect(page.getByLabel('Grade 1',{exact:true})).toHaveValue('8');
 });
+
+test('expired email callback is announced and removed from the address bar', async ({page}) => {
+  await page.goto('/#error=access_denied&error_code=otp_expired');
+  await expect(page.getByRole('alert')).toContainText('expired or has already been used');
+  await expect(page).toHaveURL(/\/$/);
+});

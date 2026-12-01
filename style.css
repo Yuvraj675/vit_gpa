@@ -925,7 +925,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 
 #guest-note { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
 .header-controls { flex-wrap: wrap; justify-content: flex-end; }
-#auth-toast:not(:empty) {
+#auth-toast:not(:empty), #auth-error-toast:not(:empty) {
   position: fixed;
   z-index: 10;
   inset: auto 16px 16px auto;
@@ -952,3 +952,10 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 }
 .cloud-dialog .auth-field-error, #worksheet-feedback[data-state=error] { color: var(--feedback-error); }
 .auth-field-error:empty, #worksheet-feedback:empty { margin: 0; }
+
+#auth-error-toast:not(:empty) {
+  border-color: var(--feedback-error);
+  border-inline-start-width: 4px;
+  color: var(--feedback-error);
+  font-weight: 600;
+}

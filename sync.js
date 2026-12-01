@@ -1,5 +1,13 @@
 // Cloud access is optional. All worksheet operations work before the SDK loads.
 (async function () {
+  const callback = new URLSearchParams(location.hash.slice(1));
+  const errorCode = callback.get('error_code');
+  if (errorCode) {
+    const reason = errorCode === 'otp_expired' ?
+      'This email link expired or has already been used.' : 'This email link could not be verified.';
+    showToast(reason + ' Open Sign in → Forgot password? to request a fresh reset link.', 'error');
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   function script(src) {
     return new Promise((resolve,reject) => {
       const tag = document.createElement('script');
@@ -94,10 +102,6 @@
     status.textContent = user ? 'Checking cloud' : '';
     if (user) schedule(0);
   }
-  const callback = new URLSearchParams(location.hash.slice(1));
-  status.textContent = callback.has('error_code') ?
-    'This email link could not be used. Open Sign in to request a new link.' : '';
-  if (callback.has('error_code')) history.replaceState(null, '', location.pathname + location.search);
   client.auth.onAuthStateChange((event,next) => setTimeout(() => {
     if (event === 'PASSWORD_RECOVERY') showAuth('update', next);
     else if (!document.querySelector('[data-recovery]')) session(next);
