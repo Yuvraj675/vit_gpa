@@ -10,7 +10,7 @@ for (const mobile of [false,true]) {
         onAuthStateChange(callback){window.authEvent=callback},
         resetPasswordForEmail(email,{redirectTo}){window.resetRequest={email,redirectTo};return {error:null}},
         updateUser({password}){window.updatedPassword=password;return {error:null}},
-        signOut(){window.authEvent('SIGNED_OUT',null);return {error:null}},
+        signOut(options){window.signOutScope=options?.scope;window.authEvent('SIGNED_OUT',null);return {error:null}},
         signInWithPassword(){return new Promise(resolve=>window.finishAuth=()=>resolve({error:{code:'invalid_credentials'}}))}
       }})};`}));
     await page.goto('/');
@@ -67,6 +67,13 @@ for (const mobile of [false,true]) {
     await expect(dialog.getByRole('status')).toContainText('If an account exists');
     expect(await page.evaluate(()=>window.resetRequest)).toEqual({email:'student@example.invalid',redirectTo:page.url()});
     await page.keyboard.press('Escape');
+    await page.evaluate(()=>window.authEvent('PASSWORD_RECOVERY',{user:{id:'recovery-test'}}));
+    await expect(dialog.getByLabel('New password')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect.poll(()=>page.evaluate(()=>window.signOutScope)).toBe('local');
+    await expect(page.locator('#account')).toHaveText('Sign in');
+    await expect(page.getByLabel('Credits 1',{exact:true})).toHaveValue('4');
     await page.evaluate(()=>window.authEvent('PASSWORD_RECOVERY',{user:{id:'recovery-test'}}));
     await dialog.getByLabel('New password').fill('new-test-password');
     await dialog.getByRole('button',{name:'Save new password'}).click();

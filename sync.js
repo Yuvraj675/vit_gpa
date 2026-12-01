@@ -102,13 +102,40 @@
     status.textContent = user ? 'Checking cloud' : '';
     if (user) schedule(0);
   }
-  client.auth.onAuthStateChange((event,next) => setTimeout(() => {
-    if (event === 'PASSWORD_RECOVERY') showAuth('update', next);
-    else if (!document.querySelector('[data-recovery]')) session(next);
-  }, 0));
+  const recoveryKey = 'vit.passwordRecovery';
+  let recovering = readCache(recoveryKey) === 'pending';
+  function setRecovering(value) {
+    recovering = value;
+    try {
+      if (value) localStorage.setItem(recoveryKey, 'pending');
+      else localStorage.removeItem(recoveryKey);
+    } catch {}
+  }
+  async function cancelRecovery() {
+    try {
+      const {error} = await client.auth.signOut({scope:'local'});
+      if (error) throw error;
+      await session(null);
+      setRecovering(false);
+    } catch {
+      showToast('Could not end the reset session. Reload to try again.', 'error');
+    }
+  }
+  client.auth.onAuthStateChange((event,next) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      setRecovering(true);
+      setTimeout(() => showAuth('update', next), 0);
+    } else if (recovering) {
+      if (event === 'INITIAL_SESSION' && callback.get('type') !== 'recovery')
+        setTimeout(cancelRecovery, 0);
+    } else {
+      setTimeout(() => { if (!recovering) session(next); }, 0);
+    }
+  });
   window.addEventListener('worksheet-edit',()=>schedule());
   window.addEventListener('online',()=>schedule(0));
   account.onclick = async () => {
+    if (recovering) return;
     if (user) {
       if (await confirmAction('Sign out?', 'Your account worksheet stays saved on this device.', 'Sign out') !== 'accept') return;
       account.disabled = true;
@@ -153,12 +180,20 @@
       <div class="cloud-footer"><span>New here?</span> <button type="button">Create account</button></div>`;
     document.body.append(dialog); dialog.showModal();
     animateFeedback(dialog);
-    dialog.onclose = () => {
+    let passwordUpdated = false;
+    dialog.onclose = async () => {
       dialog.remove();
-      if (recoverySession) session(recoverySession);
+      if (initialMode === 'update') {
+        if (passwordUpdated) {
+          setRecovering(false);
+          await session(recoverySession);
+        } else await cancelRecovery();
+      }
       account.focus();
     };
-    dialog.querySelector('.cloud-close').onclick = () => dialog.close();
+    const close = dialog.querySelector('.cloud-close');
+    close.onclick = () => dialog.close();
+    dialog.oncancel = event => { if (initialMode === 'update' && submit.disabled) event.preventDefault(); };
     const toggle = dialog.querySelector('.cloud-footer button');
     const submit = dialog.querySelector('.cloud-submit');
     const feedback = dialog.querySelector('.auth-feedback');
@@ -217,6 +252,7 @@
         return;
       }
       submit.disabled = toggle.disabled = forgot.disabled = true;
+      if (mode === 'update') close.disabled = true;
       submit.setAttribute('aria-busy','true');
       submit.textContent = mode === 'signin' ? 'Signing in…' : 'Working…';
       feedback.textContent = '';
@@ -232,8 +268,9 @@
         if (mode === 'update') {
           const {error} = await client.auth.updateUser({password:password.value});
           if (error) throw error;
+          passwordUpdated = true;
           dialog.close();
-          el('message').textContent = 'Password updated.';
+          showToast('Password updated.');
           return;
         }
         const method = mode === 'signup' ? 'signUp' : 'signInWithPassword';
@@ -248,7 +285,7 @@
           form.animate([0,-4,4,-2,2,0].map(x=>({transform:'translateX('+x+'px)'})), {duration:280});
         }
       } finally {
-        submit.disabled = toggle.disabled = forgot.disabled = false;
+        submit.disabled = toggle.disabled = forgot.disabled = close.disabled = false;
         submit.removeAttribute('aria-busy');
         submit.textContent = labels[mode];
       }
