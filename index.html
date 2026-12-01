@@ -1,8 +1,117 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="google-site-verification" content="XetV9wM6WqN7V6OwfP6Xti3Fw0IRB-7B5J0Jx6IBMOo"><title>VIT GPA · Semester calculator</title><link rel="stylesheet" href="style.css"><script defer src="worksheet.js"></script><script defer src="app.js"></script><script defer src="sync.js"></script></head>
-<body><header><strong class="brand"><b aria-hidden="true">∑</b> VIT GPA</strong><nav><span id="sync-status" role="status">Local worksheet</span><button id="account" hidden>Sign in</button><button id="theme">Dark theme</button></nav></header>
-<main><h1>Semester calculator</h1><div class="layout"><section class="sheet"><div class="heading"><h2>Subjects</h2><span id="count"></span></div>
-<div id="rows"></div><button id="add">＋ Add subject</button>
-<details><summary>Worksheet tools</summary><div class="tools"><select aria-label="Bulk grade" id="bulk"></select><button id="apply">Apply to subjects</button><button id="resetGrades">Reset grades</button><button id="export">Export JSON</button><button id="import">Import JSON</button><button id="clear">Clear worksheet</button></div></details>
-<h2>Previous results</h2><p>Include completed semesters in your overall CGPA.</p><div class="prior"><label>Previous CGPA<input id="prev" inputmode="decimal" placeholder="0.00"></label><label>Completed credits<input id="completed" inputmode="decimal" placeholder="0"></label></div><details id="planner"><summary>Plan a target CGPA</summary><p>Estimate the semester GPA needed to reach a target with your planned credits.</p><div class="prior"><label>Target CGPA<input id="target" inputmode="decimal" placeholder="9.00"></label><label>Planned credits<input id="planned" inputmode="decimal" placeholder="20"></label></div><p id="projection" role="status"></p></details></section>
-<aside><h2>Your results</h2><div class="metric">Overall CGPA<strong id="cgpa">—</strong></div><div class="ruler"><i></i></div><div class="scale"><span>0</span><span>10</span></div><dl><div><dt>Semester GPA</dt><dd id="gpa">—</dd></div><div><dt>Graded credits</dt><dd id="credits">0</dd></div></dl><button id="calc">Calculate GPA</button><button id="copy" hidden>Copy results</button><p id="message" role="status"></p></aside></div><p id="storage" role="status"></p></main><input type="file" id="file" accept=".json,application/json" hidden></body></html>
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIT CGPA Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="worksheet.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="sync.js"></script>
+  <meta name="google-site-verification" content="XetV9wM6WqN7V6OwfP6Xti3Fw0IRB-7B5J0Jx6IBMOo" />
+</head>
+<body>
+  <div class="container">
+    <div id="app-wrapper">
+      <header class="header">
+        <div class="header-top">
+          <a href="#" class="logo">
+            <span>VIT GPA</span>
+          </a>
+          <div class="header-controls">
+            <button id="account" class="btn btn-secondary" hidden>Sign in</button>
+            <div id="sync-badge" class="local">
+              
+              <span id="sync-status" role="status">Local worksheet</span>
+            </div>
+            <button id="theme" class="theme-toggle" title="Toggle theme">
+              <span id="theme-icon">☀️</span>
+            </button>
+          </div>
+        </div>
+        <div class="title-section">
+          <h1>CGPA Calculator</h1>
+          <p>Enter subjects, credits, and grades</p>
+        </div>
+      </header>
+
+      <main class="main-grid">
+        <!-- Left: Subjects -->
+        <div class="subjects-panel">
+          <div class="section-label">Subjects <span id="count"></span></div>
+          <div id="rows" class="subjects-list"></div>
+
+          <div class="btn-row">
+            <button id="clear" class="btn btn-secondary">Clear All</button>
+            <button id="add" class="btn btn-secondary">+ Add subject</button>
+            <div class="all-grade-wrapper">
+              <button id="apply" class="btn btn-secondary" title="Apply grade to all subjects">All</button>
+              <select aria-label="Bulk grade" id="bulk" class="grade-select-inline"></select>
+            </div>
+            <button id="resetGrades" class="btn btn-secondary">Clear Grades</button>
+            <div style="margin-left: auto; display: flex; gap: 5px;">
+              <button id="export" class="btn btn-ghost btn-icon" title="Export JSON">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              </button>
+              <button id="import" class="btn btn-ghost btn-icon" title="Import JSON">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Results Panel -->
+        <div class="results-panel">
+          <div class="section-label">Results</div>
+          <div class="results-body">
+            <div class="result-main">
+              <div class="result-label">Overall CGPA</div>
+              <div class="result-value" id="cgpa">—</div><div class="ruler" aria-hidden="true"><i></i></div>
+            </div>
+
+            <div class="result-secondary" style="border-bottom: none; padding-bottom: 0; margin-bottom: 14px;">
+              <div class="result-card" style="grid-column: span 2;">
+                <div class="result-label">Semester GPA</div>
+                <div class="result-value" id="gpa">—</div>
+              </div>
+            </div>
+
+            <div class="result-secondary" style="border-bottom: none; padding-bottom: 0; margin-bottom: 0;">
+              <div class="result-card" style="grid-column: span 2;">
+                <div class="result-label">Graded credits</div>
+                <div class="result-value" id="credits">0</div>
+              </div>
+            </div>
+
+            <!-- Previous Results Section -->
+            <div class="calc-section">
+              <div class="calc-label">Previous Results</div>
+              <div class="prev-section">
+                <div class="input-group">
+                  <label for="prev">Previous CGPA</label>
+                  <input type="text" inputmode="decimal" id="prev" placeholder="0.00" autocomplete="off">
+                </div>
+                <div class="input-group">
+                  <label for="completed">Completed Credits</label>
+                  <input type="text" inputmode="decimal" id="completed" placeholder="0" autocomplete="off">
+                </div>
+              </div>
+              <button id="calc" class="calculate-btn-large">Calculate GPA</button>
+              <p id="message" role="status"></p>
+              <button class="btn btn-ghost" id="copy" hidden>Copy results</button>
+              <details id="planner"><summary>Plan a target CGPA</summary><p>Estimate the semester GPA needed to reach a target with your planned credits.</p><div class="prior"><label>Target CGPA<input id="target" inputmode="decimal" placeholder="9.00"></label><label>Planned credits<input id="planned" inputmode="decimal" placeholder="20"></label></div><p id="projection" role="status"></p></details>
+            </div>
+          </div>
+        </div>
+      </main>
+      <p id="storage" role="status"></p>
+    </div>
+  </div>
+
+  <input type="file" id="file" accept=".json" hidden>
+
+</body>
+</html>

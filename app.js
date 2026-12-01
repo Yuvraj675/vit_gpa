@@ -28,8 +28,8 @@ function render() {
   rows.replaceChildren();
   sheet.subjects.forEach((subject,i) => {
     const row = document.createElement('div');
-    row.className = 'row';
-    row.innerHTML = '<span class="number"></span><input placeholder="Subject name"><select></select><select></select><button type="button">×</button>';
+    row.className = 'row subject-row';
+    row.innerHTML = '<span hidden></span><input class="subject-name" placeholder="Subject name"><select></select><select></select><button class="delete-btn" type="button">×</button>';
     const [num,name,credits,grades,remove] = row.children;
     num.textContent = String(i+1).padStart(2,'0');
     for (const [control,label] of [[name,'Subject name'],[credits,'Credits'],[grades,'Grade'],[remove,'Remove subject']])
@@ -64,7 +64,7 @@ function display() {
   el('cgpa').textContent = result?.cgpa.toFixed(2) ?? '—';
   el('gpa').textContent = result?.gpa.toFixed(2) ?? '—';
   el('credits').textContent = sheet.subjects.reduce((sum,r)=>sum+(r.grades === '-1' ? 0 : Number(r.credits)),0);
-  document.querySelector('.ruler i').style.width = (result?.cgpa ?? 0)*10+'%';
+  document.querySelector('.ruler i') .style.transform = 'scaleX('+(result?.cgpa ?? 0)/10+')';
   el('copy').hidden = !result;
 }
 function changed() {
@@ -101,9 +101,11 @@ el('copy').onclick = async () => {
 };
 function theme(mode) {
   document.documentElement.dataset.theme = mode;
-  el('theme').textContent = mode === 'dark' ? 'Light theme' : 'Dark theme';
+  document.documentElement.classList.toggle('dark', mode === 'dark');
+  el('theme-icon').textContent = mode === 'dark' ? '☼' : '☾';
+  el('theme').setAttribute('aria-label', mode === 'dark' ? 'Light theme' : 'Dark theme');
 }
-theme(readCache('theme') || 'light');
+theme(readCache('theme') || 'dark');
 el('theme').onclick = () => {
   const mode = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   theme(mode); try { localStorage.setItem('theme',mode); } catch {}

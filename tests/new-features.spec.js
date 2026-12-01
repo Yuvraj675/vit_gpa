@@ -24,8 +24,8 @@ test('mobile planner, theme and row controls work', async ({page}) => {
   await page.getByLabel('Target CGPA',{exact:true}).fill('9');
   await page.getByLabel('Planned credits').fill('20');
   await expect(page.locator('#projection')).toContainText('9.00');
-  await page.getByText('Dark theme').click();
+  await page.getByRole('button',{name:'Light theme'}).click();
   await page.reload();
-  await expect(page.getByText('Light theme')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Dark theme'})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
