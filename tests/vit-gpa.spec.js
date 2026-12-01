@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('VIT GPA Calculator', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('http://localhost:54928');
+    await page.goto('/');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(500);
   });

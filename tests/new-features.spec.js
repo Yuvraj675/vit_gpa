@@ -4,7 +4,7 @@ import path from 'path';
 
 test.describe('New Features', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('http://localhost:54928');
+    await page.goto('/');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(500);
     // Clear localStorage for clean state
