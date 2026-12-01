@@ -853,3 +853,14 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .cloud-footer { margin-top: 15px; border-top: 1px solid var(--border); padding-top: 10px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; color: var(--text-secondary); }
 .cloud-footer button { padding: 6px 2px; border: 0; color: var(--text-primary); background: transparent; text-decoration: underline; text-underline-offset: 3px; }
 .cloud-close:hover { background: var(--bg-subtle); }
+
+:root { --feedback-error: #aa2833; }
+.dark { --feedback-error: #ff999e; }
+#planner summary { font-size: 14px; font-weight: 600; color: var(--text-primary); padding-block: 5px; }
+#planner .prior { margin-block: 14px; }
+#planner .prior input { min-height: 38px; font-size: 14px; }
+#planner-result { display: grid; gap: 3px; padding: 14px 16px; background: var(--bg-subtle); border: 1px solid var(--border-strong); border-radius: 7px; color: var(--text-primary); }
+#planner-result span { font-size: 13px; font-weight: 600; }
+#projection { font: 600 30px/1.2 'Geist Mono', monospace; letter-spacing: -.04em; }
+#planner-note { font-size: 12px; color: var(--text-secondary); }
+#planner-result[data-state=error] small { color: var(--feedback-error); }

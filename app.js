@@ -136,16 +136,29 @@ restore();
 function projectTarget() {
   const target = el('target').value.trim(), planned = el('planned').value.trim();
   const output = el('projection');
-  if (!target && !planned) { output.textContent = ''; return; }
+  const panel = el('planner-result'), note = el('planner-note');
+  output.textContent = '—';
+  panel.dataset.state = 'empty';
+  if (!target || !planned) {
+    note.textContent = !target && !planned ? 'Enter your target and planned credits.' :
+      !target ? 'Enter your target CGPA.' : 'Enter the credits you plan to take.';
+    return;
+  }
   const decimal = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
   const prior = sheet.prevCGPA, completed = sheet.prevCredits;
   if (![target,planned].every(v=>decimal.test(v) && Number.isFinite(Number(v))) || +target > 10 || +planned <= 0 ||
       ((prior || completed) && (![prior,completed].every(v=>decimal.test(v) && Number.isFinite(Number(v))) || +prior > 10 || +completed <= 0))) {
-    output.textContent = 'Check the target, planned credits and previous results.'; return;
+    panel.dataset.state = 'error'; note.textContent = 'Use a target from 0 to 10, positive planned credits and a complete pair of previous results.'; return;
   }
   const needed = +target + (+completed / +planned) * (+target - +prior);
-  output.textContent = needed > 10 ? 'This target needs more credits than planned, even with all S grades.' :
-    'Required semester GPA: '+(Math.ceil(Math.max(0,needed)*100-1e-9)/100).toFixed(2);
+  if (needed > 10) {
+    panel.dataset.state = 'error';
+    note.textContent = 'Even a 10.00 this semester falls short. Lower the target or increase the planned credits.';
+    return;
+  }
+  panel.dataset.state = 'ready';
+  output.textContent = (Math.ceil(Math.max(0,needed)*100-1e-9)/100).toFixed(2);
+  note.textContent = 'Across '+planned+' credits to reach '+Number(target).toFixed(2)+' overall.';
 }
 for (const id of ['target','planned','prev','completed']) el(id).addEventListener('input',projectTarget);
 
