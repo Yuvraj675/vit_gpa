@@ -6,8 +6,11 @@ for (const mobile of [false,true]) {
     await page.emulateMedia({colorScheme:mobile?'light':'dark',reducedMotion:mobile?'reduce':'no-preference'});
     await page.route('**/.env.js',route=>route.fulfill({contentType:'application/javascript',body:"window.SUPABASE_CONFIG={url:'https://example.invalid',anonKey:'test'}"}));
     await page.route('**/supabase.js',route=>route.fulfill({contentType:'application/javascript',body:`
-      window.supabase={createClient:()=>({auth:{
-        onAuthStateChange(){},
+      window.supabase={createClient:()=>({from:()=>({select:()=>({eq:()=>({maybeSingle:()=>({data:{data:{version:1,subjects:[{name:'',credits:'0',grades:'-1'}],prevCGPA:'',prevCredits:''}}})})})}),auth:{
+        onAuthStateChange(callback){window.authEvent=callback},
+        resetPasswordForEmail(email,{redirectTo}){window.resetRequest={email,redirectTo};return {error:null}},
+        updateUser({password}){window.updatedPassword=password;return {error:null}},
+        signOut(){window.authEvent('SIGNED_OUT',null);return {error:null}},
         signInWithPassword(){return new Promise(resolve=>window.finishAuth=()=>resolve({error:{code:'invalid_credentials'}}))}
       }})};`}));
     await page.goto('/');
@@ -45,6 +48,27 @@ for (const mobile of [false,true]) {
     await expect(dialog.getByRole('heading')).toHaveText('Create an account');
     await page.keyboard.press('Escape');
     await expect(page.locator('#account')).toBeFocused();
+    await page.getByRole('button',{name:'Cloud sync'}).click();
+    await dialog.getByRole('button',{name:'Forgot password?'}).click();
+    await dialog.getByLabel('Email').fill('student@example.invalid');
+    await dialog.getByRole('button',{name:'Send reset link'}).click();
+    await expect(dialog.getByRole('status')).toContainText('If an account exists');
+    expect(await page.evaluate(()=>window.resetRequest)).toEqual({email:'student@example.invalid',redirectTo:page.url()});
+    await page.keyboard.press('Escape');
+    await page.evaluate(()=>window.authEvent('PASSWORD_RECOVERY',{user:{id:'recovery-test'}}));
+    await dialog.getByLabel('New password').fill('new-test-password');
+    await dialog.getByRole('button',{name:'Save new password'}).click();
+    const account = page.locator('#account');
+    await page.getByRole('button',{name:'Cancel'}).click();
+    await expect(account).toHaveText('Sign out');
+    expect(await page.evaluate(()=>window.updatedPassword)).toBe('new-test-password');
+    await account.click();
+    await dialog.getByRole('button',{name:'Cancel'}).click();
+    await expect(account).toHaveText('Sign out');
+    await account.click();
+    await dialog.screenshot({path:test.info().outputPath('sign-out.png')});
+    await dialog.getByRole('button',{name:'Sign out',exact:true}).click();
+    await expect(account).toHaveText('Cloud sync');
   });
 }
 

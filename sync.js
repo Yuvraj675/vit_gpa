@@ -46,8 +46,13 @@
     const base = readCache(key);
     let takeCloud = false;
     if (remote && cloudText !== before && cloudText !== base) {
-      takeCloud = before === base || before === JSON.stringify(blankSheet()) && !base ||
-        confirm('Your device and cloud worksheets differ. Use the cloud worksheet? Choose Cancel to keep and upload this device’s worksheet.');
+      takeCloud = before === base || before === JSON.stringify(blankSheet()) && !base;
+      if (!takeCloud) {
+        const choice = await confirmAction('Choose a worksheet', 'Your device and cloud worksheets differ. Choose which version to keep on both.', 'Use cloud copy', 'Keep device copy');
+        if (token !== generation || before !== JSON.stringify(sheet)) return;
+        if (!choice) { status.textContent = 'Sync paused · retry'; return; }
+        takeCloud = choice === 'accept';
+      }
     }
     if (takeCloud) {
       sheet = cloud; calculated = false; render(); persist();
@@ -68,7 +73,7 @@
   status.after(retry);
   new MutationObserver(()=>retry.hidden = !status.textContent.includes('retry')).observe(status,{childList:true});
   retry.onclick = () => schedule(0);
-  function session(next) {
+  async function session(next) {
     const id = next?.user?.id || null;
     if (id === user) return;
     clearTimeout(timer); generation++;
@@ -76,24 +81,38 @@
     user = id; cacheKey = user ? 'vit.worksheet.'+user : 'vit.worksheet.guest';
     const first = !readCache(cacheKey);
     restore();
-    if (user && first && guestDraft && JSON.stringify(guestDraft) !== JSON.stringify(blankSheet()) &&
-        confirm('Copy the guest worksheet into this account?')) { sheet = guestDraft; calculated = false; render(); persist(); }
+    if (user && first && guestDraft && JSON.stringify(guestDraft) !== JSON.stringify(blankSheet())) {
+      const token = generation;
+      const choice = await confirmAction('Copy your guest worksheet?', 'You can bring your guest subjects and previous results into this account.', 'Copy worksheet');
+      if (token !== generation) return;
+      if (choice === 'accept') { sheet = guestDraft; calculated = false; render(); persist(); }
+    }
     account.textContent = user ? 'Sign out' : 'Cloud sync';
     status.textContent = user ? 'Checking cloud' : '';
     if (user) schedule(0);
   }
-  status.textContent = '';
-  client.auth.onAuthStateChange((event,next) => setTimeout(()=>session(next),0));
+  const callback = new URLSearchParams(location.hash.slice(1));
+  status.textContent = callback.has('error_code') ?
+    'This email link could not be used. Open Cloud sync to request a new link.' : '';
+  if (callback.has('error_code')) history.replaceState(null, '', location.pathname + location.search);
+  client.auth.onAuthStateChange((event,next) => setTimeout(() => {
+    if (event === 'PASSWORD_RECOVERY') showAuth('update', next);
+    else if (!document.querySelector('[data-recovery]')) session(next);
+  }, 0));
   window.addEventListener('worksheet-edit',()=>schedule());
   window.addEventListener('online',()=>schedule(0));
   account.onclick = async () => {
     if (user) {
-      if (!confirm('Sign out? Your account worksheet stays saved on this device.')) return;
+      if (await confirmAction('Sign out?', 'Your account worksheet stays saved on this device.', 'Sign out') !== 'accept') return;
       const {error} = await client.auth.signOut();
       if (error) status.textContent = 'Sign-out failed';
       return;
     }
+    showAuth('signin');
+  };
+  function showAuth(initialMode, recoverySession) {
     const dialog = document.createElement('dialog');
+    if (initialMode === 'update') dialog.dataset.recovery = '';
     dialog.setAttribute('aria-labelledby','auth-title');
     dialog.className = 'cloud-dialog';
     dialog.innerHTML = `
@@ -104,10 +123,15 @@
         <label>Password<input type="password" autocomplete="current-password" required></label>
         <p role="status" class="auth-feedback"></p>
         <button class="cloud-submit">Sign in</button>
+        <button class="cloud-forgot" type="button">Forgot password?</button>
       </form>
       <div class="cloud-footer"><span>New here?</span> <button type="button">Create account</button></div>`;
     document.body.append(dialog); dialog.showModal();
-    dialog.onclose = () => { dialog.remove(); account.focus(); };
+    dialog.onclose = () => {
+      dialog.remove();
+      if (recoverySession) session(recoverySession);
+      account.focus();
+    };
     dialog.querySelector('.cloud-close').onclick = () => dialog.close();
     const toggle = dialog.querySelector('.cloud-footer button');
     const submit = dialog.querySelector('.cloud-submit');
@@ -116,27 +140,57 @@
     form.oninput = () => {
       if (feedback.dataset.state === 'error') feedback.textContent = '';
     };
-    let signup = false;
-    toggle.onclick = () => {
-      signup = !signup;
-      dialog.querySelector('h2').textContent = signup ? 'Create an account' : 'Sync your worksheet';
-      dialog.querySelector('.cloud-submit').textContent = signup ? 'Create account' : 'Sign in';
-      dialog.querySelector('.cloud-footer span').textContent = signup ? 'Already registered?' : 'New here?';
-      toggle.textContent = signup ? 'Sign in' : 'Create account';
-      dialog.querySelector('[type=password]').autocomplete = signup ? 'new-password' : 'current-password';
-      dialog.querySelector('[role=status]').textContent = '';
-    };
+    const forgot = dialog.querySelector('.cloud-forgot');
+    const [email,password] = form.querySelectorAll('input');
+    let mode = initialMode;
+    const labels = {signin:'Sign in', signup:'Create account', reset:'Send reset link', update:'Save new password'};
+    function setMode(next) {
+      mode = next;
+      const updating = mode === 'update', resetting = mode === 'reset';
+      dialog.querySelector('h2').textContent = updating ? 'Set a new password' :
+        resetting ? 'Reset your password' : mode === 'signup' ? 'Create an account' : 'Sync your worksheet';
+      submit.textContent = labels[mode];
+      email.parentElement.hidden = updating;
+      email.required = !updating;
+      password.parentElement.hidden = resetting;
+      password.required = !resetting;
+      password.autocomplete = mode === 'signin' ? 'current-password' : 'new-password';
+      password.minLength = mode === 'signin' ? 0 : 6;
+      password.parentElement.firstChild.textContent = updating ? 'New password' : 'Password';
+      forgot.hidden = mode !== 'signin';
+      toggle.parentElement.hidden = updating;
+      toggle.previousElementSibling.textContent = mode === 'signin' ? 'New here?' : mode === 'signup' ? 'Already registered?' : '';
+      toggle.textContent = mode === 'signin' ? 'Create account' : 'Back to sign in';
+      feedback.textContent = '';
+      (updating ? password : email).focus();
+    }
+    toggle.onclick = () => setMode(mode === 'signin' ? 'signup' : 'signin');
+    forgot.onclick = () => setMode('reset');
+    setMode(initialMode);
     dialog.querySelector('form').onsubmit = async e => {
       e.preventDefault();
       if (submit.disabled) return;
-      submit.disabled = toggle.disabled = true;
+      submit.disabled = toggle.disabled = forgot.disabled = true;
       submit.setAttribute('aria-busy','true');
-      submit.textContent = signup ? 'Creating account…' : 'Signing in…';
+      submit.textContent = mode === 'signin' ? 'Signing in…' : 'Working…';
       feedback.textContent = '';
       feedback.dataset.state = '';
-      const [email,password] = dialog.querySelectorAll('input');
       try {
-        const method = signup ? 'signUp' : 'signInWithPassword';
+        if (mode === 'reset') {
+          const redirectTo = location.origin + location.pathname;
+          const {error} = await client.auth.resetPasswordForEmail(email.value.trim(), {redirectTo});
+          if (error) throw error;
+          feedback.textContent = 'If an account exists for that address, you’ll receive a reset link.';
+          return;
+        }
+        if (mode === 'update') {
+          const {error} = await client.auth.updateUser({password:password.value});
+          if (error) throw error;
+          dialog.close();
+          el('message').textContent = 'Password updated.';
+          return;
+        }
+        const method = mode === 'signup' ? 'signUp' : 'signInWithPassword';
         const {data,error} = await client.auth[method]({email:email.value.trim(),password:password.value});
         if (error) throw error;
         if (data.session) dialog.close();
@@ -148,10 +202,10 @@
           form.animate([0,-4,4,-2,2,0].map(x=>({transform:'translateX('+x+'px)'})), {duration:280});
         }
       } finally {
-        submit.disabled = toggle.disabled = false;
+        submit.disabled = toggle.disabled = forgot.disabled = false;
         submit.removeAttribute('aria-busy');
-        submit.textContent = signup ? 'Create account' : 'Sign in';
+        submit.textContent = labels[mode];
       }
     };
-  };
+  }
 })();

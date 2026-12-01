@@ -916,3 +916,8 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 #planner .credit-toggle input:checked::after { content: '✓'; font: 600 10px/1 sans-serif; }
 #planned:disabled { background: var(--bg-subtle); }
 .logo { gap: 8px; }
+
+.dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.dialog-actions button { padding-inline: 13px; min-height: 42px; }
+.cloud-dialog p { font-size: 13px; }
+.cloud-forgot { justify-self: end; border: 0; background: transparent; color: var(--text-primary); text-decoration: underline; padding: 4px 0; }

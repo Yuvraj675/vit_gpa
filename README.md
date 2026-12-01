@@ -13,3 +13,5 @@ For local development copy .env.example to .env.js and supply the URL and public
 ## Development
 
 Install Node.js, npm and Python 3. Run npm ci, npx playwright install chromium and npm test. Playwright starts the static server. Run bash generate-env.sh to build the Netlify publish directory.
+
+Password reset emails return to the calculator URL. Add each deployed calculator URL to the Supabase Auth redirect allowlist. For local recovery testing, also allow http://127.0.0.1:8000/.

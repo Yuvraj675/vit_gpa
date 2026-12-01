@@ -97,7 +97,12 @@ el('add').onclick = () => { const count = slotCount(); while (sheet.subjects.len
 options(el('bulk'),gradeOptions);
 el('apply').onclick = () => { sheet.subjects.filter(r=>r.name || r.credits !== '0').forEach(r=>r.grades=el('bulk').value); render(); changed(); };
 el('resetGrades').onclick = () => { sheet.subjects.forEach(r=>r.grades='-1'); render(); changed(); };
-el('clear').onclick = () => { if (confirm('Clear this worksheet?')) { sheet = blankSheet(); render(); changed(); } };
+el('clear').onclick = async () => {
+  if (await confirmAction('Clear worksheet?', 'This removes all subjects and previous results from this worksheet.', 'Clear worksheet') !== 'accept') return;
+  sheet = blankSheet();
+  render();
+  changed();
+};
 el('export').onclick = () => {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([JSON.stringify(sheet,null,2)],{type:'application/json'}));
@@ -175,5 +180,25 @@ for (const height of [760, 840]) {
     const label = rows.contains(active) && active.getAttribute('aria-label');
     render();
     if (label) rows.querySelector('[aria-label="'+label+'"]')?.focus();
+  });
+}
+
+function confirmAction(title, message, action, alternate = 'Cancel') {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'cloud-dialog';
+  dialog.setAttribute('aria-label', title);
+  dialog.innerHTML = '<form method="dialog"><h2></h2><p></p><div class="dialog-actions"><button class="btn btn-secondary" value="alternate" autofocus></button><button class="cloud-submit" value="accept"></button></div></form>';
+  dialog.querySelector('h2').textContent = title;
+  dialog.querySelector('p').textContent = message;
+  const [cancel, accept] = dialog.querySelectorAll('button');
+  cancel.textContent = alternate;
+  accept.textContent = action;
+  document.body.append(dialog);
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(dialog.returnValue);
+    }, {once:true});
+    dialog.showModal();
   });
 }

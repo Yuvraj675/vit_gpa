@@ -18,8 +18,8 @@ test('calculates mixed grades, saves edits and clears stale results', async ({pa
   await page.reload();
   await expect(page.locator('#gpa')).toHaveText('—');
   await expect(page.getByLabel('Grade 2',{exact:true})).toHaveValue('9');
-  page.once('dialog',d=>d.accept());
   await page.getByText('Clear All').click();
+  await page.getByRole('button',{name:'Clear worksheet',exact:true}).click();
   await page.reload();
   await expect(page.locator('.row')).toHaveCount(8);
   await expect(page.locator('#credits')).toHaveText('0');
