@@ -1,0 +1,115 @@
+const el = id => document.getElementById(id);
+const rows = el('rows');
+let cacheKey = 'vit.worksheet.guest';
+let sheet = blankSheet(), calculated = false;
+function readCache(key) {
+  try { return localStorage.getItem(key); }
+  catch { el('storage').textContent = 'Storage unavailable. Export your worksheet to keep a copy.'; return null; }
+}
+function persist() {
+  try { localStorage.setItem(cacheKey, JSON.stringify({sheet, calculated})); }
+  catch { el('storage').textContent = 'Changes could not be saved. Export your worksheet to keep a copy.'; }
+}
+function restore() {
+  const saved = readCache(cacheKey);
+  try {
+    const data = saved ? JSON.parse(saved) : null;
+    sheet = data ? decodeSheet(data.sheet) : blankSheet();
+    calculated = data?.calculated === true;
+    if (!saved && cacheKey.endsWith('.guest') && readCache('gpaChoices'))
+      sheet = decodeSheet(JSON.parse(readCache('gpaChoices')));
+  } catch { sheet = blankSheet(); calculated = false; el('storage').textContent = 'Saved worksheet could not be read. You can import a backup.'; }
+  render();
+}
+function options(select, pairs) {
+  for (const [value,label] of pairs) select.add(new Option(label,value));
+}
+function render() {
+  rows.replaceChildren();
+  sheet.subjects.forEach((subject,i) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = '<span class="number"></span><input placeholder="Subject name"><select></select><select></select><button type="button">×</button>';
+    const [num,name,credits,grades,remove] = row.children;
+    num.textContent = String(i+1).padStart(2,'0');
+    for (const [control,label] of [[name,'Subject name'],[credits,'Credits'],[grades,'Grade'],[remove,'Remove subject']])
+      control.setAttribute('aria-label',label+' '+(i+1));
+    options(credits,[['0','Credits'],...creditOptions.map(v=>[v,v])]);
+    options(grades,[['-1','Grade'],...gradeOptions]);
+    name.value = subject.name; credits.value = subject.credits; grades.value = subject.grades;
+    name.oninput = () => { subject.name = name.value; changed(); };
+    for (const [control,key] of [[grades,'grades'],[credits,'credits']]) control.onchange = () => {
+      subject[key] = control.value;
+      if (i === sheet.subjects.length-1 && i < 19 && subject.credits !== '0' && subject.grades !== '-1') {
+        sheet.subjects.push(blankSubject()); render(); rows.children[i].children[control === grades ? 3 : 2].focus();
+      }
+      changed();
+    };
+    remove.onclick = () => {
+      sheet.subjects.splice(i,1);
+      if (!sheet.subjects.length) sheet.subjects.push(blankSubject());
+      render(); changed(); rows.children[Math.min(i,sheet.subjects.length-1)].children[1].focus();
+    };
+    rows.append(row);
+  });
+  el('prev').value = sheet.prevCGPA; el('completed').value = sheet.prevCredits;
+  el('count').textContent = sheet.subjects.length+' / 20 rows';
+  el('add').disabled = sheet.subjects.length >= 20;
+  display();
+}
+function display() {
+  let result;
+  if (calculated) { try { result = calculate(sheet); } catch { calculated = false; } }
+  el('cgpa').textContent = result?.cgpa.toFixed(2) ?? '—';
+  el('gpa').textContent = result?.gpa.toFixed(2) ?? '—';
+  el('credits').textContent = sheet.subjects.reduce((sum,r)=>sum+(r.grades === '-1' ? 0 : Number(r.credits)),0);
+  document.querySelector('.ruler i').style.width = (result?.cgpa ?? 0)*10+'%';
+  el('copy').hidden = !result;
+}
+function changed() {
+  calculated = false; display(); el('message').textContent = ''; persist();
+  window.dispatchEvent(new Event('worksheet-edit'));
+}
+for (const [id,key] of [['prev','prevCGPA'],['completed','prevCredits']]) el(id).oninput = e => {
+  sheet[key] = e.target.value; changed();
+};
+el('calc').onclick = () => {
+  try { calculate(sheet); calculated = true; display(); persist(); el('message').textContent = 'Results updated.'; }
+  catch (error) { el('message').textContent = error.message; }
+};
+el('add').onclick = () => { sheet.subjects.push(blankSubject()); render(); changed(); rows.lastChild.children[1].focus(); };
+options(el('bulk'),gradeOptions);
+el('apply').onclick = () => { sheet.subjects.filter(r=>r.name || r.credits !== '0').forEach(r=>r.grades=el('bulk').value); render(); changed(); };
+el('resetGrades').onclick = () => { sheet.subjects.forEach(r=>r.grades='-1'); render(); changed(); };
+el('clear').onclick = () => { if (confirm('Clear this worksheet?')) { sheet = blankSheet(); render(); changed(); } };
+el('export').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(sheet,null,2)],{type:'application/json'}));
+  link.download = 'vit-gpa.json'; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+el('import').onclick = () => el('file').click();
+el('file').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try { const candidate = decodeSheet(JSON.parse(await file.text())); sheet = candidate; render(); changed(); el('message').textContent = 'Worksheet imported.'; }
+  catch (error) { el('message').textContent = 'Import failed. '+error.message; }
+  e.target.value = '';
+};
+el('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText('Semester GPA '+el('gpa').textContent+' · Overall CGPA '+el('cgpa').textContent); el('message').textContent = 'Results copied.'; }
+  catch { el('message').textContent = 'Clipboard unavailable. Select the results to copy them.'; }
+};
+function theme(mode) {
+  document.documentElement.dataset.theme = mode;
+  el('theme').textContent = mode === 'dark' ? 'Light theme' : 'Dark theme';
+}
+theme(readCache('theme') || 'light');
+el('theme').onclick = () => {
+  const mode = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  theme(mode); try { localStorage.setItem('theme',mode); } catch {}
+};
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || document.querySelector('dialog[open]')) return;
+  if (e.key === 'Enter') { e.preventDefault(); el('calc').click(); }
+  if (e.shiftKey && e.key.toLowerCase() === 'c') { e.preventDefault(); el('clear').click(); }
+});
+restore();
