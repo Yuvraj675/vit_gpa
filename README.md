@@ -1,76 +1,15 @@
-# VIT CGPA & GPA Calculator 🧮
+# VIT GPA
 
-A user-friendly web tool designed for VIT students to easily calculate their Semester GPA and update their overall CGPA. Features persistent local storage, cross-device sync via Supabase, dark/light theme, and more.
+Open index.html to calculate semester GPA, include previous credits in cumulative CGPA, or plan a target average. Use Worksheet tools for JSON backups and bulk grading. Changes save on this device. Ctrl/Cmd+Enter calculates and Ctrl/Cmd+Shift+C opens the clear confirmation.
 
-![App Screenshot](preview.png)
+## Optional cloud sync
 
----
+Enable Supabase email/password authentication and run supabase-setup.sql. On older installations, back up and reconcile duplicate user records before creating the unique index. Check using:
 
-## Features
+    SELECT user_id, count(*) FROM public.user_gpa_data GROUP BY user_id HAVING count(*) > 1;
 
-- **GPA Calculator:** Calculate your Semester GPA by entering credits and grades for each subject
-- **CGPA Calculator:** Update your Cumulative CGPA with previous CGPA + completed credits
-- **Persistent Storage:** Data auto-saves to browser localStorage — never lose inputs on refresh
-- **Cross-Device Sync:** Sign in anonymously and sync your data across devices (requires Supabase setup)
-- **Export/Import:** Backup your data as JSON or restore from a saved file
-- **Dark/Light Theme:** Toggle between themes — preference persists automatically
-- **Progress Bar:** Visual indicator showing your GPA progress (green ≥8, orange ≥6, red <6)
-- **Keyboard Shortcuts:** `Ctrl/Cmd+Enter` to calculate, `Ctrl/Cmd+Shift+C` to clear
-- **Quick Fill:** Bulk set all grades to S or reset all grades at once
-- **Add Subject:** Manually add new subject rows (up to 20)
-- **Copy Results:** One-click copy of GPA + CGPA to clipboard
+For local development copy .env.example to .env.js and supply the URL and public anon key. On Netlify set SUPABASE_URL and SUPABASE_ANON_KEY. Use only the public browser key. Each account keeps a separate local worksheet. Retry sync after connectivity returns.
 
----
+## Development
 
-## How to Use
-
-### Live Demo
-
-The easiest way to use the calculator is via the live link:
-**[➡️ Click here to use the calculator!](https://vit-gpa.netlify.app/)**
-
-### Local Usage
-
-1. Clone this repository
-2. Open `index.html` in your browser
-
-### Syncing Across Devices
-
-1. Create a [Supabase](https://supabase.com) project
-2. Run the SQL from `supabase-setup.sql` to create the table and policies
-3. Create a `.env.js` file with your project URL and anon key (see `.env.example`)
-4. Data will sync automatically when connected
-
----
-
-## Key Functionality
-
-- **Calculation Logic:** GPA and CGPA calculated based on VIT's academic regulations
-- **Persistent Storage:** Browser `localStorage` saves all inputs automatically
-- **Cross-Device Sync:** Supabase anonymous auth + PostgreSQL stores your data in the cloud
-- **Max 20 Subjects:** Support up to 20 subjects with auto-add
-
----
-
-## Technologies Used
-
-- **HTML5** — Application structure
-- **CSS3** — Styling and theme support
-- **JavaScript** — Calculation logic, DOM manipulation, sync
-- **Supabase** — Anonymous authentication + cloud storage (optional)
-- **localStorage API** — Offline persistence
-
----
-
-## Setup Instructions for Self-Hosting
-
-1. Clone this repo
-2. Copy `.env.example` to `.env.js`:
-   ```bash
-   cp .env.example .env.js
-   ```
-3. Fill in your Supabase credentials in `.env.js`
-4. Run the SQL migration in `supabase-setup.sql` on your Supabase dashboard
-5. Open `index.html` in your browser
-
----
+Install Node.js, npm and Python 3. Run npm ci, npx playwright install chromium and npm test. Playwright starts the static server. Run bash generate-env.sh to build the Netlify publish directory.
