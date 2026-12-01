@@ -20,9 +20,11 @@ for (const mobile of [false,true]) {
     const link = page.getByRole('checkbox',{name:/Use subject credits/});
     await link.check();
     await expect(page.locator('#planned')).toHaveValue('3');
+    await expect(page.locator('#planned')).toBeDisabled();
     await page.getByLabel('Credits 1',{exact:true}).selectOption('4');
     await expect(page.locator('#planned')).toHaveValue('4');
     await link.uncheck();
+    await expect(page.locator("#planned")).toBeEnabled();
     await page.locator('#planned').fill('24.5');
     await expect(page.locator('#projection')).toHaveText('9.64');
     await page.locator('#planner').screenshot({path:test.info().outputPath('planner.png')});

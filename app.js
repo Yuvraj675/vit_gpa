@@ -137,7 +137,7 @@ function projectTarget() {
   const subjectCredits = sheet.subjects.reduce((sum, row) => sum + Number(row.credits), 0);
   const linked = el('use-subject-credits').checked;
   el('subject-credit-total').textContent = '(' + subjectCredits + ')';
-  el('planned').readOnly = linked;
+  el('planned').disabled = linked;
   if (linked) el('planned').value = subjectCredits || '';
   const target = el('target').value.trim(), planned = el('planned').value.trim();
   const output = el('projection');
