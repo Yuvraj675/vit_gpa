@@ -99,17 +99,22 @@ el('copy').onclick = async () => {
   try { await navigator.clipboard.writeText('Semester GPA '+el('gpa').textContent+' · Overall CGPA '+el('cgpa').textContent); el('message').textContent = 'Results copied.'; }
   catch { el('message').textContent = 'Clipboard unavailable. Select the results to copy them.'; }
 };
-function theme(mode) {
-  document.documentElement.dataset.theme = mode;
-  document.documentElement.classList.toggle('dark', mode === 'dark');
-  el('theme-icon').textContent = mode === 'dark' ? '☼' : '☾';
-  el('theme').setAttribute('aria-label', mode === 'dark' ? 'Light theme' : 'Dark theme');
+function updateThemeControl() {
+  resolveTheme();
+  const modes = ['system', 'light', 'dark'];
+  const next = modes[(modes.indexOf(preferredTheme) + 1) % modes.length];
+  const label = 'Theme: ' + preferredTheme + '. Switch to ' + next;
+  el('theme-icon').textContent = {system:'◐', light:'☼', dark:'☾'}[preferredTheme];
+  el('theme').title = label;
+  el('theme').setAttribute('aria-label', label);
+  el('theme').onclick = () => {
+    preferredTheme = next;
+    try { localStorage.setItem('vit.themePreference', next); } catch {}
+    updateThemeControl();
+  };
 }
-theme(readCache('theme') || 'dark');
-el('theme').onclick = () => {
-  const mode = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  theme(mode); try { localStorage.setItem('theme',mode); } catch {}
-};
+deviceTheme.addEventListener('change', updateThemeControl);
+updateThemeControl();
 document.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || document.querySelector('dialog[open]')) return;
   if (e.key === 'Enter') { e.preventDefault(); el('calc').click(); }

@@ -1,8 +1,20 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const deviceTheme = matchMedia('(prefers-color-scheme: dark)');
+    let preferredTheme = 'system';
+    try { preferredTheme = localStorage.getItem('vit.themePreference') || 'system'; } catch {}
+    function resolveTheme() {
+      const dark = preferredTheme === 'system' ? deviceTheme.matches : preferredTheme === 'dark';
+      document.documentElement.classList.toggle('dark', dark);
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    }
+    resolveTheme();
+  </script>
+  <style>html { background: #fff; } html.dark { background: #1a1a1a; }</style>
   <title>VIT CGPA Calculator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
