@@ -71,12 +71,15 @@ function render() {
 }
 function display() {
   let result;
-  if (calculated) { try { result = calculate(sheet); } catch { calculated = false; } }
-  el('cgpa').textContent = result?.cgpa.toFixed(2) ?? '—';
-  el('gpa').textContent = result?.gpa.toFixed(2) ?? '—';
+  try { result = calculate(sheet); } catch { calculated = false; }
+  for (const key of ['cgpa', 'gpa']) {
+    const value = calculated ? result?.[key].toFixed(2) : undefined;
+    el(key).textContent = value ?? '—';
+    el(key).dataset.gradeBand = value === undefined ? '' :
+      +value >= 9 ? 'high' : +value >= 8 ? 'good' : +value >= 6 ? 'low' : 'very-low';
+  }
   el('credits').textContent = sheet.subjects.reduce((sum,r)=>sum+(r.grades === '-1' ? 0 : Number(r.credits)),0);
-  document.querySelector('.ruler i') .style.transform = 'scaleX('+(result?.cgpa ?? 0)/10+')';
-  el('copy').hidden = !result;
+  el('calc').classList.toggle('needs-calculation', Boolean(result) && !calculated);
   const subjectCredits = sheet.subjects.reduce((sum, row) => sum + Number(row.credits), 0);
   const useCredits = el('use-subject-credits');
   useCredits.disabled = subjectCredits === 0;
@@ -114,10 +117,6 @@ el('file').onchange = async e => {
   try { const candidate = decodeSheet(JSON.parse(await file.text())); sheet = candidate; render(); changed(); el('message').textContent = 'Worksheet imported.'; }
   catch (error) { el('message').dataset.state = 'error'; el('message').textContent = 'Import failed. '+error.message; }
   e.target.value = '';
-};
-el('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText('Semester GPA '+el('gpa').textContent+' · Overall CGPA '+el('cgpa').textContent); el('message').textContent = 'Results copied.'; }
-  catch { el('message').textContent = 'Clipboard unavailable. Select the results to copy them.'; }
 };
 function updateThemeControl() {
   resolveTheme();

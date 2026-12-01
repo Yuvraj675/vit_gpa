@@ -39,8 +39,7 @@ for (const mobile of [false,true]) {
   });
 }
 
-test('bulk grading, keyboard calculation, copying, and export round-trip', async ({page,context})=>{
-  await context.grantPermissions(['clipboard-read','clipboard-write']);
+test('bulk grading, keyboard calculation and export round-trip', async ({page})=>{
   await page.goto('/');
   await page.getByLabel('Subject name 1',{exact:true}).fill('Physics');
   await page.getByLabel('Credits 1',{exact:true}).selectOption('3');
@@ -48,8 +47,6 @@ test('bulk grading, keyboard calculation, copying, and export round-trip', async
   await page.getByRole('button',{name:'Apply grade',exact:true}).click();
   await page.keyboard.press('Control+Enter');
   await expect(page.locator('#gpa')).toHaveText('8.00');
-  await page.getByRole('button',{name:'Copy results'}).click();
-  expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('Overall CGPA 8.00');
   const download = page.waitForEvent('download');
   await page.getByRole('button',{name:'Export JSON'}).click();
   const file = await (await download).path();

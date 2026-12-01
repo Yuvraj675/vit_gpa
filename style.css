@@ -805,12 +805,10 @@
 [hidden] { display: none !important; }
 #sync-badge.local { display: inline-flex; }
 #count { float: right; text-transform: none; letter-spacing: normal; }
-.ruler { height: 2px; margin-top: 6px; background: var(--border); }
-.ruler i { display: block; height: 100%; background: var(--text-secondary); transform-origin: left; transition: transform .24s ease-out; }
 #planner { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); }
 #planner, #message, #storage, dialog { font: inherit; font-size: 12px; color: var(--text-secondary); }
 #planner summary { cursor: pointer; }
-#planner p, #message:not(:empty), #copy { margin-top: 8px; }
+#planner p, #message:not(:empty) { margin-top: 8px; }
 .prior { display: flex; gap: 8px; margin-top: 8px; }
 .prior label { flex: 1; min-width: 0; }
 .prior input, dialog input { display: block; width: 100%; margin: 4px 0; padding: 7px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg); color: var(--text-primary); }
@@ -881,3 +879,29 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 #apply { width: auto; white-space: nowrap; }
 .all-grade-wrapper #bulk { width: 52px; }
 #sync-badge.local { min-height: 32px; font-size: 12px; }
+
+:root {
+  --gpa-high: #15803d;
+  --gpa-good: #b54708;
+  --gpa-low: #c52331;
+  --gpa-very-low: #991b1b;
+  --calculate-highlight: #99620c;
+}
+.dark {
+  --gpa-high: #4ade80;
+  --gpa-good: #fb923c;
+  --gpa-low: #f87171;
+  --gpa-very-low: #ff999e;
+  --calculate-highlight: #fbbf24;
+}
+[data-grade-band=high] { color: var(--gpa-high); }
+[data-grade-band=good] { color: var(--gpa-good); }
+[data-grade-band=low] { color: var(--gpa-low); }
+[data-grade-band=very-low] { color: var(--gpa-very-low); }
+.calculate-btn-large.needs-calculation { box-shadow: 0 0 0 2px var(--calculate-highlight); }
+@media (prefers-reduced-motion: no-preference) {
+  .calculate-btn-large.needs-calculation { animation: calculate-highlight .55s ease-out 2; }
+}
+@keyframes calculate-highlight {
+  50% { box-shadow: 0 0 0 4px var(--calculate-highlight); }
+}
