@@ -15,6 +15,7 @@ test('imports legacy work and rejects damaged backups atomically', async ({page}
 
 test('mobile planner, theme and row controls work', async ({page}) => {
   await page.setViewportSize({width:320,height:720});
+  await page.emulateMedia({colorScheme:'dark'});
   await page.goto('/');
   await page.getByText('Add subject',{exact:false}).click();
   await page.reload();
@@ -24,8 +25,8 @@ test('mobile planner, theme and row controls work', async ({page}) => {
   await page.getByLabel('Target CGPA',{exact:true}).fill('9');
   await page.getByLabel('Planned credits').fill('20');
   await expect(page.locator('#projection')).toContainText('9.00');
-  await page.getByRole('button',{name:'Theme: system. Switch to light'}).click();
+  await page.getByRole('button',{name:'Switch to light theme'}).click();
   await page.reload();
-  await expect(page.getByRole('button',{name:'Theme: light. Switch to dark'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Switch to dark theme'})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

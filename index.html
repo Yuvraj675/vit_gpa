@@ -4,11 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script>
-    const deviceTheme = matchMedia('(prefers-color-scheme: dark)');
-    let preferredTheme = 'system';
-    try { preferredTheme = localStorage.getItem('vit.themePreference') || 'system'; } catch {}
+    const themeKey = 'vit.themePreference';
+    let preferredTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    try {
+      const saved = localStorage.getItem(themeKey);
+      if (saved === 'dark' || saved === 'light') preferredTheme = saved;
+      else localStorage.setItem(themeKey, preferredTheme);
+    } catch {}
     function resolveTheme() {
-      const dark = preferredTheme === 'system' ? deviceTheme.matches : preferredTheme === 'dark';
+      const dark = preferredTheme === 'dark';
       document.documentElement.classList.toggle('dark', dark);
       document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
     }

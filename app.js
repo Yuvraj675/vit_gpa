@@ -117,19 +117,17 @@ el('file').onchange = async e => {
 };
 function updateThemeControl() {
   resolveTheme();
-  const modes = ['system', 'light', 'dark'];
-  const next = modes[(modes.indexOf(preferredTheme) + 1) % modes.length];
-  const label = 'Theme: ' + preferredTheme + '. Switch to ' + next;
-  el('theme-icon').textContent = {system:'◐', light:'☼', dark:'☾'}[preferredTheme];
+  const next = preferredTheme === 'dark' ? 'light' : 'dark';
+  const label = 'Switch to ' + next + ' theme';
+  el('theme-icon').textContent = preferredTheme === 'dark' ? '☾' : '☼';
   el('theme').title = label;
   el('theme').setAttribute('aria-label', label);
   el('theme').onclick = () => {
     preferredTheme = next;
-    try { localStorage.setItem('vit.themePreference', next); } catch {}
+    try { localStorage.setItem(themeKey, next); } catch {}
     updateThemeControl();
   };
 }
-deviceTheme.addEventListener('change', updateThemeControl);
 updateThemeControl();
 document.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || document.querySelector('dialog[open]')) return;
