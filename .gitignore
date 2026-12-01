@@ -1,10 +1,29 @@
+# Dependencies and generated output
 node_modules/
+dist/
 test-results/
 playwright-report/
- coverage/
-.env.js
+coverage/
+.netlify/
 
-# Local Netlify folder
-.netlify
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+supabase-config.js
+*.pem
+*.key
+*.p12
+*.pfx
 
-dist/
+# Backups and local tooling output
+*.bak
+*.swp
+*.log
+.DS_Store
+Thumbs.db
+
+# Local screenshot from the previous design
+/preview.png
