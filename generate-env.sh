@@ -2,7 +2,7 @@
 set -eu
 mkdir -p dist
 find dist -maxdepth 1 -type f -delete
-cp index.html style.css worksheet.js app.js sync.js dist/
+cp index.html mark.svg style.css worksheet.js app.js sync.js dist/
 if [[ -f .env.js && -z "${SUPABASE_URL:-}" && -z "${SUPABASE_ANON_KEY:-}" ]]; then
   cp .env.js dist/supabase-config.js
 else
