@@ -1,0 +1,111 @@
+// Cloud access is optional. All worksheet operations work before the SDK loads.
+(async function () {
+  function script(src) {
+    return new Promise((resolve,reject) => {
+      const tag = document.createElement('script');
+      tag.src = src; tag.onload = resolve; tag.onerror = reject; document.head.append(tag);
+    });
+  }
+  try { await script('.env.js'); } catch { return; }
+  const cfg = window.SUPABASE_CONFIG;
+  if (!cfg?.url || !cfg.anonKey || cfg.url.includes('YOUR_')) return;
+  const status = el('sync-status'), account = el('account');
+  let client;
+  try {
+    await script('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js');
+    client = window.supabase.createClient(cfg.url,cfg.anonKey);
+  } catch { status.textContent = 'Sync unavailable'; return; }
+  let user = null, generation = 0, timer, queue = Promise.resolve();
+  function schedule(delay = 750) {
+    if (!user) return;
+    status.textContent = 'Changes pending';
+    clearTimeout(timer);
+    const token = generation;
+    timer = setTimeout(() => {
+      queue = queue.then(() => reconcile(token)).catch(() => {
+        if (token === generation) status.textContent = 'Sync paused · retry';
+      });
+    },delay);
+  }
+  async function reconcile(token) {
+    if (token !== generation || !user) return;
+    const id = user, key = cacheKey+'.base';
+    const before = JSON.stringify(sheet);
+    const {data:remote,error} = await client.from('user_gpa_data').select('data,updated_at').eq('user_id',id).maybeSingle();
+    if (token !== generation) return;
+    if (error) throw error;
+    if (before !== JSON.stringify(sheet)) { schedule(); return; }
+    const cloud = remote && decodeSheet(remote.data);
+    const cloudText = JSON.stringify(cloud);
+    const base = readCache(key);
+    let takeCloud = false;
+    if (remote && cloudText !== before && cloudText !== base) {
+      takeCloud = before === base || before === JSON.stringify(blankSheet()) && !base ||
+        confirm('Your device and cloud worksheets differ. Use the cloud worksheet? Choose Cancel to keep and upload this device’s worksheet.');
+    }
+    if (takeCloud) {
+      sheet = cloud; calculated = false; render(); persist();
+    } else if (before !== cloudText) {
+      const table = client.from('user_gpa_data');
+      const request = remote ? table.update({data:sheet}).eq('user_id',id).eq('updated_at',remote.updated_at) :
+        table.insert({user_id:id,data:sheet});
+      const result = await request.select('updated_at').single();
+      if (token !== generation) return;
+      if (result.error) throw result.error;
+    }
+    localStorage.setItem(key,takeCloud ? cloudText : before);
+    if (!takeCloud && before !== JSON.stringify(sheet)) schedule();
+    else status.textContent = 'Synced';
+  }
+  const retry = document.createElement('button');
+  retry.textContent = 'Retry sync'; retry.hidden = true;
+  status.after(retry);
+  new MutationObserver(()=>retry.hidden = !status.textContent.includes('retry')).observe(status,{childList:true});
+  retry.onclick = () => schedule(0);
+  function session(next) {
+    const id = next?.user?.id || null;
+    if (id === user) return;
+    clearTimeout(timer); generation++;
+    const guestDraft = !user ? sheet : null;
+    user = id; cacheKey = user ? 'vit.worksheet.'+user : 'vit.worksheet.guest';
+    const first = !readCache(cacheKey);
+    restore();
+    if (user && first && guestDraft && JSON.stringify(guestDraft) !== JSON.stringify(blankSheet()) &&
+        confirm('Copy the guest worksheet into this account?')) { sheet = guestDraft; calculated = false; render(); persist(); }
+    account.textContent = user ? 'Sign out' : 'Sign in';
+    status.textContent = user ? 'Checking cloud' : 'Local worksheet';
+    if (user) schedule(0);
+  }
+  account.hidden = false;
+  client.auth.onAuthStateChange((event,next) => setTimeout(()=>session(next),0));
+  window.addEventListener('worksheet-edit',()=>schedule());
+  window.addEventListener('online',()=>schedule(0));
+  account.onclick = async () => {
+    if (user) {
+      if (!confirm('Sign out? Your account worksheet stays saved on this device.')) return;
+      const {error} = await client.auth.signOut();
+      if (error) status.textContent = 'Sign-out failed';
+      return;
+    }
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('aria-labelledby','auth-title');
+    dialog.innerHTML = '<form><h2 id="auth-title">Sync your worksheet</h2><label>Email<input type="email" autocomplete="email" required></label><label>Password<input type="password" autocomplete="current-password" required></label><p role="status"></p><button>Sign in</button><button value="signup">Create account</button><button type="button">Cancel</button></form>';
+    document.body.append(dialog); dialog.showModal();
+    dialog.onclose = () => { dialog.remove(); account.focus(); };
+    dialog.querySelector('[type=button]').onclick = () => dialog.close();
+    dialog.querySelector('form').onsubmit = async e => {
+      e.preventDefault();
+      const buttons = dialog.querySelectorAll('button');
+      buttons.forEach(b=>b.disabled=true);
+      const [email,password] = dialog.querySelectorAll('input');
+      try {
+        const method = e.submitter?.value === 'signup' ? 'signUp' : 'signInWithPassword';
+        const {data,error} = await client.auth[method]({email:email.value.trim(),password:password.value});
+        if (error) throw error;
+        if (data.session) dialog.close();
+        else dialog.querySelector('p').textContent = 'Check your email to confirm your account.';
+      } catch (error) { dialog.querySelector('p').textContent = error.message; }
+      finally { buttons.forEach(b=>b.disabled=false); }
+    };
+  };
+})();

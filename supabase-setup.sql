@@ -8,8 +8,8 @@ CREATE TABLE IF NOT EXISTS public.user_gpa_data (
   updated_at TIMESTAMPTZ DEFAULT now()
 );
 
--- Index for faster lookups
-CREATE INDEX IF NOT EXISTS idx_user_gpa_data_user_id ON public.user_gpa_data(user_id);
+-- A conflicting legacy installation must reconcile duplicates before applying this index.
+CREATE UNIQUE INDEX IF NOT EXISTS user_gpa_data_one_per_user ON public.user_gpa_data(user_id);
 
 -- RLS Policies
 ALTER TABLE public.user_gpa_data ENABLE ROW LEVEL SECURITY;
