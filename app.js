@@ -79,15 +79,16 @@ function display() {
   el('copy').hidden = !result;
 }
 function changed() {
-  calculated = false; display(); el('message').textContent = ''; persist();
+  calculated = false; display(); el('message').dataset.state = ''; el('message').textContent = ''; persist();
   window.dispatchEvent(new Event('worksheet-edit'));
 }
 for (const [id,key] of [['prev','prevCGPA'],['completed','prevCredits']]) el(id).oninput = e => {
   sheet[key] = e.target.value; changed();
 };
 el('calc').onclick = () => {
+  el('message').dataset.state = '';
   try { calculate(sheet); calculated = true; display(); persist(); el('message').textContent = 'Results updated.'; }
-  catch (error) { el('message').textContent = error.message; }
+  catch (error) { el('message').dataset.state = 'error'; el('message').textContent = error.message; }
 };
 el('add').onclick = () => { const count = slotCount(); while (sheet.subjects.length <= count) sheet.subjects.push(blankSubject()); render(); changed(); rows.lastChild.classList.add("added"); rows.lastChild.children[1].focus(); };
 options(el('bulk'),gradeOptions);
@@ -103,7 +104,7 @@ el('import').onclick = () => el('file').click();
 el('file').onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
   try { const candidate = decodeSheet(JSON.parse(await file.text())); sheet = candidate; render(); changed(); el('message').textContent = 'Worksheet imported.'; }
-  catch (error) { el('message').textContent = 'Import failed. '+error.message; }
+  catch (error) { el('message').dataset.state = 'error'; el('message').textContent = 'Import failed. '+error.message; }
   e.target.value = '';
 };
 el('copy').onclick = async () => {

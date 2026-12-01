@@ -102,7 +102,7 @@
       <form>
         <label>Email<input type="email" autocomplete="email" required autofocus></label>
         <label>Password<input type="password" autocomplete="current-password" required></label>
-        <p role="status"></p>
+        <p role="status" class="auth-feedback"></p>
         <button class="cloud-submit">Sign in</button>
       </form>
       <div class="cloud-footer"><span>New here?</span> <button type="button">Create account</button></div>`;
@@ -110,6 +110,12 @@
     dialog.onclose = () => { dialog.remove(); account.focus(); };
     dialog.querySelector('.cloud-close').onclick = () => dialog.close();
     const toggle = dialog.querySelector('.cloud-footer button');
+    const submit = dialog.querySelector('.cloud-submit');
+    const feedback = dialog.querySelector('.auth-feedback');
+    const form = dialog.querySelector('form');
+    form.oninput = () => {
+      if (feedback.dataset.state === 'error') feedback.textContent = '';
+    };
     let signup = false;
     toggle.onclick = () => {
       signup = !signup;
@@ -122,8 +128,12 @@
     };
     dialog.querySelector('form').onsubmit = async e => {
       e.preventDefault();
-      const buttons = dialog.querySelectorAll('button');
-      buttons.forEach(b=>b.disabled=true);
+      if (submit.disabled) return;
+      submit.disabled = toggle.disabled = true;
+      submit.setAttribute('aria-busy','true');
+      submit.textContent = signup ? 'Creating account…' : 'Signing in…';
+      feedback.textContent = '';
+      feedback.dataset.state = '';
       const [email,password] = dialog.querySelectorAll('input');
       try {
         const method = signup ? 'signUp' : 'signInWithPassword';
@@ -131,8 +141,17 @@
         if (error) throw error;
         if (data.session) dialog.close();
         else dialog.querySelector('p').textContent = 'Check your email to confirm your account.';
-      } catch (error) { dialog.querySelector('p').textContent = error.message; }
-      finally { buttons.forEach(b=>b.disabled=false); }
+      } catch (error) {
+        feedback.dataset.state = 'error';
+        feedback.textContent = error.code === 'invalid_credentials' ? 'Incorrect email or password. Check both and try again.' : error.message;
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          form.animate([0,-4,4,-2,2,0].map(x=>({transform:'translateX('+x+'px)'})), {duration:280});
+        }
+      } finally {
+        submit.disabled = toggle.disabled = false;
+        submit.removeAttribute('aria-busy');
+        submit.textContent = signup ? 'Create account' : 'Sign in';
+      }
     };
   };
 })();
