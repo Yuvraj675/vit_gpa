@@ -21,7 +21,7 @@ test('calculates mixed grades, saves edits and clears stale results', async ({pa
   page.once('dialog',d=>d.accept());
   await page.getByText('Clear All').click();
   await page.reload();
-  await expect(page.locator('.row')).toHaveCount(1);
+  await expect(page.locator('.row')).toHaveCount(8);
   await expect(page.locator('#credits')).toHaveText('0');
 });
 

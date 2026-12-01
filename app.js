@@ -24,9 +24,19 @@ function restore() {
 function options(select, pairs) {
   for (const [value,label] of pairs) select.add(new Option(label,value));
 }
+function slotCount() {
+  const minimum = innerHeight >= 840 ? 10 : innerHeight >= 760 ? 9 : 8;
+  return Math.max(minimum, sheet.subjects.length);
+}
 function render() {
   rows.replaceChildren();
-  sheet.subjects.forEach((subject,i) => {
+  Array.from({length:slotCount()}, (_,i) => {
+    const subject = sheet.subjects[i] || blankSubject();
+    function keepSubject() {
+      if (i < sheet.subjects.length) return;
+      while (sheet.subjects.length < i) sheet.subjects.push(blankSubject());
+      sheet.subjects.push(subject);
+    }
     const row = document.createElement('div');
     row.className = 'row subject-row';
     row.innerHTML = '<span hidden></span><input class="subject-name" placeholder="Subject name"><select></select><select></select><button class="delete-btn" type="button">×</button>';
@@ -37,14 +47,15 @@ function render() {
     options(credits,[['0','Credits'],...creditOptions.map(v=>[v,v])]);
     options(grades,[['-1','Grade'],...gradeOptions]);
     name.value = subject.name; credits.value = subject.credits; grades.value = subject.grades;
-    name.oninput = () => { subject.name = name.value; changed(); };
+    name.oninput = () => { keepSubject(); subject.name = name.value; remove.disabled = false; changed(); };
     for (const [control,key] of [[grades,'grades'],[credits,'credits']]) control.onchange = () => {
-      subject[key] = control.value;
-      if (i === sheet.subjects.length-1 && i < 19 && subject.credits !== '0' && subject.grades !== '-1') {
+      keepSubject(); remove.disabled = false; subject[key] = control.value;
+      if (i === rows.children.length-1 && i < 19 && subject.credits !== '0' && subject.grades !== '-1') {
         sheet.subjects.push(blankSubject()); render(); rows.children[i].children[control === grades ? 3 : 2].focus();
       }
       changed();
     };
+    remove.disabled = i >= sheet.subjects.length;
     remove.onclick = () => {
       sheet.subjects.splice(i,1);
       if (!sheet.subjects.length) sheet.subjects.push(blankSubject());
@@ -53,7 +64,7 @@ function render() {
     rows.append(row);
   });
   el('prev').value = sheet.prevCGPA; el('completed').value = sheet.prevCredits;
-  el('count').textContent = sheet.subjects.length+' / 20 rows';
+  el('count').textContent = slotCount()+' / 20 rows';
   el('add').disabled = sheet.subjects.length >= 20;
   display();
   projectTarget();
@@ -78,7 +89,7 @@ el('calc').onclick = () => {
   try { calculate(sheet); calculated = true; display(); persist(); el('message').textContent = 'Results updated.'; }
   catch (error) { el('message').textContent = error.message; }
 };
-el('add').onclick = () => { sheet.subjects.push(blankSubject()); render(); changed(); rows.lastChild.classList.add("added"); rows.lastChild.children[1].focus(); };
+el('add').onclick = () => { const count = slotCount(); while (sheet.subjects.length <= count) sheet.subjects.push(blankSubject()); render(); changed(); rows.lastChild.classList.add("added"); rows.lastChild.children[1].focus(); };
 options(el('bulk'),gradeOptions);
 el('apply').onclick = () => { sheet.subjects.filter(r=>r.name || r.credits !== '0').forEach(r=>r.grades=el('bulk').value); render(); changed(); };
 el('resetGrades').onclick = () => { sheet.subjects.forEach(r=>r.grades='-1'); render(); changed(); };
@@ -137,3 +148,13 @@ function projectTarget() {
     'Required semester GPA: '+(Math.ceil(Math.max(0,needed)*100-1e-9)/100).toFixed(2);
 }
 for (const id of ['target','planned','prev','completed']) el(id).addEventListener('input',projectTarget);
+
+for (const height of [760, 840]) {
+  matchMedia('(min-height: '+height+'px)').addEventListener('change', () => {
+    if (rows.children.length === slotCount()) return;
+    const active = document.activeElement;
+    const label = rows.contains(active) && active.getAttribute('aria-label');
+    render();
+    if (label) rows.querySelector('[aria-label="'+label+'"]')?.focus();
+  });
+}

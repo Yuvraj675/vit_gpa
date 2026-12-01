@@ -5,11 +5,11 @@ test('imports legacy work and rejects damaged backups atomically', async ({page}
   const row = {name:'Physics',credits:'1.5',grades:0,prevCGPA:'8',prevCredits:'10'};
   const upload = data => page.locator('#file').setInputFiles({name:'grades.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
   await upload([row]);
-  await expect(page.getByLabel('Subject name 1')).toHaveValue('Physics');
+  await expect(page.getByLabel('Subject name 1',{exact:true})).toHaveValue('Physics');
   await upload([row,null]);
   await expect(page.locator('#message')).toContainText('Import failed');
   await page.reload();
-  await expect(page.locator('.row')).toHaveCount(1);
+  await expect(page.locator('.row')).toHaveCount(8);
   await expect(page.getByLabel('Grade 1',{exact:true})).toHaveValue('0');
 });
 
@@ -18,7 +18,7 @@ test('mobile planner, theme and row controls work', async ({page}) => {
   await page.goto('/');
   await page.getByText('Add subject',{exact:false}).click();
   await page.reload();
-  await expect(page.locator('.row')).toHaveCount(2);
+  await expect(page.locator('.row')).toHaveCount(9);
   await page.getByLabel('Remove subject 2').click();
   await page.getByText('Plan a target CGPA').click();
   await page.getByLabel('Target CGPA',{exact:true}).fill('9');
