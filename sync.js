@@ -140,6 +140,7 @@
       </form>
       <div class="cloud-footer"><span>New here?</span> <button type="button">Create account</button></div>`;
     document.body.append(dialog); dialog.showModal();
+    animateFeedback(dialog);
     dialog.onclose = () => {
       dialog.remove();
       if (recoverySession) session(recoverySession);

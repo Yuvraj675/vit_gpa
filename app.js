@@ -90,7 +90,7 @@ for (const [id,key] of [['prev','prevCGPA'],['completed','prevCredits']]) el(id)
 };
 el('calc').onclick = () => {
   el('message').dataset.state = '';
-  try { calculate(sheet); calculated = true; display(); persist(); el('message').textContent = 'Results updated.'; }
+  try { calculate(sheet); calculated = true; display(); persist(); el('message').textContent = 'Results updated.'; animateFeedback(el('cgpa')); animateFeedback(el('gpa')); }
   catch (error) { el('message').dataset.state = 'error'; el('message').textContent = error.message; }
 };
 el('add').onclick = () => { const count = slotCount(); while (sheet.subjects.length <= count) sheet.subjects.push(blankSubject()); render(); changed(); rows.lastChild.classList.add("added"); rows.lastChild.children[1].focus(); };
@@ -200,6 +200,7 @@ function confirmAction(title, message, action, alternate = 'Cancel') {
       resolve(dialog.returnValue);
     }, {once:true});
     dialog.showModal();
+    animateFeedback(dialog);
   });
 }
 
@@ -208,5 +209,15 @@ function showToast(message) {
   const toast = el('auth-toast');
   clearTimeout(toastTimer);
   toast.textContent = message;
+  animateFeedback(toast);
   toastTimer = setTimeout(() => { toast.textContent = ''; }, 5000);
 }
+
+function animateFeedback(element) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  window.Motion?.animate(element, {opacity:[0.7,1], transform:['translateY(4px)','translateY(0px)']}, {duration:0.18, ease:'easeOut'});
+}
+
+el('planner').addEventListener('toggle', event => {
+  if (event.currentTarget.open) animateFeedback(el('planner-result'));
+});
