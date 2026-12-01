@@ -77,7 +77,7 @@ el('calc').onclick = () => {
   try { calculate(sheet); calculated = true; display(); persist(); el('message').textContent = 'Results updated.'; }
   catch (error) { el('message').textContent = error.message; }
 };
-el('add').onclick = () => { sheet.subjects.push(blankSubject()); render(); changed(); rows.lastChild.children[1].focus(); };
+el('add').onclick = () => { sheet.subjects.push(blankSubject()); render(); changed(); rows.lastChild.classList.add("added"); rows.lastChild.children[1].focus(); };
 options(el('bulk'),gradeOptions);
 el('apply').onclick = () => { sheet.subjects.filter(r=>r.name || r.credits !== '0').forEach(r=>r.grades=el('bulk').value); render(); changed(); };
 el('resetGrades').onclick = () => { sheet.subjects.forEach(r=>r.grades='-1'); render(); changed(); };
