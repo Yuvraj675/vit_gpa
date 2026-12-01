@@ -33,7 +33,7 @@ for (const mobile of [false,true]) {
     await page.locator('#planner').screenshot({path:test.info().outputPath('planner.png')});
     await page.locator('#target').fill('10');
     await expect(page.locator('#planner-note')).toContainText('falls short');
-    await page.getByRole('button',{name:'Cloud sync'}).click();
+    await page.getByRole('button',{name:'Sign in'}).click();
     const dialog=page.getByRole('dialog');
     await dialog.getByLabel('Email').fill('student@example.invalid');
     await dialog.getByLabel('Password').fill('test-password');
@@ -48,7 +48,7 @@ for (const mobile of [false,true]) {
     await expect(dialog.getByRole('heading')).toHaveText('Create an account');
     await page.keyboard.press('Escape');
     await expect(page.locator('#account')).toBeFocused();
-    await page.getByRole('button',{name:'Cloud sync'}).click();
+    await page.getByRole('button',{name:'Sign in'}).click();
     await dialog.getByRole('button',{name:'Forgot password?'}).click();
     await dialog.getByLabel('Email').fill('student@example.invalid');
     await dialog.getByRole('button',{name:'Send reset link'}).click();
@@ -65,10 +65,13 @@ for (const mobile of [false,true]) {
     await account.click();
     await dialog.getByRole('button',{name:'Cancel'}).click();
     await expect(account).toHaveText('Sign out');
+    await page.getByLabel('Grade 1',{exact:true}).selectOption('9');
     await account.click();
     await dialog.screenshot({path:test.info().outputPath('sign-out.png')});
     await dialog.getByRole('button',{name:'Sign out',exact:true}).click();
-    await expect(account).toHaveText('Cloud sync');
+    await expect(account).toHaveText('Sign in');
+    await expect(page.locator('#auth-toast')).toContainText('Signed out');
+    await expect(page.getByLabel('Grade 1',{exact:true})).toHaveValue('9');
   });
 }
 

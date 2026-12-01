@@ -36,7 +36,8 @@
             <span>VIT GPA</span>
           </a>
           <div class="header-controls">
-            <button id="account" class="btn btn-secondary">Cloud sync</button>
+            <button id="account" class="btn btn-secondary">Sign in</button>
+            <span id="guest-note">Saved on this device. Signing in loads your account grades.</span>
             <div id="sync-badge" class="local">
               
               <span id="sync-status" role="status"></span>
@@ -145,5 +146,6 @@
 
   <input type="file" id="file" accept=".json" hidden>
 
+  <div id="auth-toast" role="status"></div>
 </body>
 </html>

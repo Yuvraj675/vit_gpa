@@ -78,22 +78,25 @@
     if (id === user) return;
     clearTimeout(timer); generation++;
     const guestDraft = !user ? sheet : null;
+    const signedOutSheet = user && !id;
     user = id; cacheKey = user ? 'vit.worksheet.'+user : 'vit.worksheet.guest';
     const first = !readCache(cacheKey);
-    restore();
+    if (signedOutSheet) persist();
+    else restore();
     if (user && first && guestDraft && JSON.stringify(guestDraft) !== JSON.stringify(blankSheet())) {
       const token = generation;
       const choice = await confirmAction('Copy your guest worksheet?', 'You can bring your guest subjects and previous results into this account.', 'Copy worksheet');
       if (token !== generation) return;
       if (choice === 'accept') { sheet = guestDraft; calculated = false; render(); persist(); }
     }
-    account.textContent = user ? 'Sign out' : 'Cloud sync';
+    account.textContent = user ? 'Sign out' : 'Sign in';
+    el('guest-note').hidden = Boolean(user);
     status.textContent = user ? 'Checking cloud' : '';
     if (user) schedule(0);
   }
   const callback = new URLSearchParams(location.hash.slice(1));
   status.textContent = callback.has('error_code') ?
-    'This email link could not be used. Open Cloud sync to request a new link.' : '';
+    'This email link could not be used. Open Sign in to request a new link.' : '';
   if (callback.has('error_code')) history.replaceState(null, '', location.pathname + location.search);
   client.auth.onAuthStateChange((event,next) => setTimeout(() => {
     if (event === 'PASSWORD_RECOVERY') showAuth('update', next);
@@ -104,8 +107,18 @@
   account.onclick = async () => {
     if (user) {
       if (await confirmAction('Sign out?', 'Your account worksheet stays saved on this device.', 'Sign out') !== 'accept') return;
-      const {error} = await client.auth.signOut();
-      if (error) status.textContent = 'Sign-out failed';
+      account.disabled = true;
+      try {
+        const {error} = await client.auth.signOut();
+        if (error) throw error;
+        await session(null);
+        showToast('Signed out. Your grades are saved on this device.');
+      } catch {
+        status.textContent = 'Could not sign out. Try again.';
+      } finally {
+        account.disabled = false;
+        account.focus();
+      }
       return;
     }
     showAuth('signin');

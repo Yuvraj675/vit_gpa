@@ -202,3 +202,11 @@ function confirmAction(title, message, action, alternate = 'Cancel') {
     dialog.showModal();
   });
 }
+
+let toastTimer;
+function showToast(message) {
+  const toast = el('auth-toast');
+  clearTimeout(toastTimer);
+  toast.textContent = message;
+  toastTimer = setTimeout(() => { toast.textContent = ''; }, 5000);
+}
