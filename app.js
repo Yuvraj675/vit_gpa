@@ -77,6 +77,14 @@ function display() {
   el('credits').textContent = sheet.subjects.reduce((sum,r)=>sum+(r.grades === '-1' ? 0 : Number(r.credits)),0);
   document.querySelector('.ruler i') .style.transform = 'scaleX('+(result?.cgpa ?? 0)/10+')';
   el('copy').hidden = !result;
+  const subjectCredits = sheet.subjects.reduce((sum, row) => sum + Number(row.credits), 0);
+  const useCredits = el('use-subject-credits');
+  useCredits.disabled = subjectCredits === 0;
+  useCredits.textContent = 'Use subject credits (' + subjectCredits + ')';
+  useCredits.onclick = () => {
+    el('planned').value = subjectCredits;
+    projectTarget();
+  };
 }
 function changed() {
   calculated = false; display(); el('message').dataset.state = ''; el('message').textContent = ''; persist();

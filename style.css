@@ -876,3 +876,8 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 @media(prefers-reduced-motion:no-preference) {
   .cloud-submit:active, .btn:active, .calculate-btn-large:active { transform: translateY(1px); }
 }
+
+#use-subject-credits { margin-bottom: 12px; }
+#apply { width: auto; white-space: nowrap; }
+.all-grade-wrapper #bulk { width: 52px; }
+#sync-badge.local { min-height: 32px; font-size: 12px; }

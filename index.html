@@ -116,11 +116,12 @@
               <button class="btn btn-ghost" id="copy" hidden>Copy results</button>
               <details id="planner">
                 <summary>Plan a target CGPA</summary>
-                <p>Choose the overall CGPA you want after this semester. The estimate uses your previous CGPA and completed credits above.</p>
+                <p>Choose the overall CGPA you want after this semester. Enter planned credits manually or copy the total from your subject rows, including courses without grades. Previous results above count toward your overall CGPA.</p>
                 <div class="prior">
                   <label>Target CGPA<input id="target" inputmode="decimal" placeholder="9.00"></label>
                   <label>Planned credits<input id="planned" inputmode="decimal" placeholder="20"></label>
                 </div>
+                <button id="use-subject-credits" class="btn btn-secondary" type="button">Use subject credits</button>
                 <div id="planner-result" aria-live="polite" aria-atomic="true">
                   <span>Required semester GPA</span>
                   <strong id="projection">—</strong>
