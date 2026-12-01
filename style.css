@@ -830,3 +830,4 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 @media(prefers-reduced-motion:reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+#sync-badge:not(:has(#sync-status:not(:empty))) { display: none; }

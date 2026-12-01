@@ -6,15 +6,21 @@
       tag.src = src; tag.onload = resolve; tag.onerror = reject; document.head.append(tag);
     });
   }
-  try { await script('.env.js'); } catch { return; }
-  const cfg = window.SUPABASE_CONFIG;
-  if (!cfg?.url || !cfg.anonKey || cfg.url.includes('YOUR_')) return;
   const status = el('sync-status'), account = el('account');
+  let setupMessage = 'Connecting to cloud sync…';
+  account.onclick = () => { status.textContent = setupMessage; };
+  try { await script('.env.js'); } catch {}
+
+  const cfg = window.SUPABASE_CONFIG;
+  if (!cfg?.url || !cfg.anonKey || cfg.url.includes('YOUR_')) {
+    setupMessage = 'Cloud sync is not configured for this site.';
+    return;
+  }
   let client;
   try {
     await script('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js');
     client = window.supabase.createClient(cfg.url,cfg.anonKey);
-  } catch { status.textContent = 'Sync unavailable'; return; }
+  } catch { setupMessage = 'Could not connect. Check your connection and reload.'; status.textContent = setupMessage; return; }
   let user = null, generation = 0, timer, queue = Promise.resolve();
   function schedule(delay = 750) {
     if (!user) return;
@@ -72,11 +78,11 @@
     restore();
     if (user && first && guestDraft && JSON.stringify(guestDraft) !== JSON.stringify(blankSheet()) &&
         confirm('Copy the guest worksheet into this account?')) { sheet = guestDraft; calculated = false; render(); persist(); }
-    account.textContent = user ? 'Sign out' : 'Sign in';
-    status.textContent = user ? 'Checking cloud' : 'Local worksheet';
+    account.textContent = user ? 'Sign out' : 'Cloud sync';
+    status.textContent = user ? 'Checking cloud' : '';
     if (user) schedule(0);
   }
-  account.hidden = false;
+  status.textContent = '';
   client.auth.onAuthStateChange((event,next) => setTimeout(()=>session(next),0));
   window.addEventListener('worksheet-edit',()=>schedule());
   window.addEventListener('online',()=>schedule(0));
