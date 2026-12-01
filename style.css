@@ -943,3 +943,4 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
   .header-controls:has(#guest-note:not([hidden])) { width: 100%; }
   #guest-note { margin-inline-end: auto; }
 }
+#account { width: auto; flex-shrink: 0; white-space: nowrap; }
