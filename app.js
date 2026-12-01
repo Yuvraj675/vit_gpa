@@ -56,6 +56,7 @@ function render() {
   el('count').textContent = sheet.subjects.length+' / 20 rows';
   el('add').disabled = sheet.subjects.length >= 20;
   display();
+  projectTarget();
 }
 function display() {
   let result;
@@ -113,3 +114,19 @@ document.addEventListener('keydown', e => {
   if (e.shiftKey && e.key.toLowerCase() === 'c') { e.preventDefault(); el('clear').click(); }
 });
 restore();
+
+function projectTarget() {
+  const target = el('target').value.trim(), planned = el('planned').value.trim();
+  const output = el('projection');
+  if (!target && !planned) { output.textContent = ''; return; }
+  const decimal = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
+  const prior = sheet.prevCGPA, completed = sheet.prevCredits;
+  if (![target,planned].every(v=>decimal.test(v) && Number.isFinite(Number(v))) || +target > 10 || +planned <= 0 ||
+      ((prior || completed) && (![prior,completed].every(v=>decimal.test(v) && Number.isFinite(Number(v))) || +prior > 10 || +completed <= 0))) {
+    output.textContent = 'Check the target, planned credits and previous results.'; return;
+  }
+  const needed = +target + (+completed / +planned) * (+target - +prior);
+  output.textContent = needed > 10 ? 'This target needs more credits than planned, even with all S grades.' :
+    'Required semester GPA: '+(Math.ceil(Math.max(0,needed)*100-1e-9)/100).toFixed(2);
+}
+for (const id of ['target','planned','prev','completed']) el(id).addEventListener('input',projectTarget);
