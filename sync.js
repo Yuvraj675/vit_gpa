@@ -95,17 +95,38 @@
     }
     const dialog = document.createElement('dialog');
     dialog.setAttribute('aria-labelledby','auth-title');
-    dialog.innerHTML = '<form><h2 id="auth-title">Sync your worksheet</h2><label>Email<input type="email" autocomplete="email" required></label><label>Password<input type="password" autocomplete="current-password" required></label><p role="status"></p><button>Sign in</button><button value="signup">Create account</button><button type="button">Cancel</button></form>';
+    dialog.className = 'cloud-dialog';
+    dialog.innerHTML = `
+      <h2 id="auth-title">Sync your worksheet</h2>
+      <button class="cloud-close" type="button" aria-label="Close dialog">×</button>
+      <form>
+        <label>Email<input type="email" autocomplete="email" required autofocus></label>
+        <label>Password<input type="password" autocomplete="current-password" required></label>
+        <p role="status"></p>
+        <button class="cloud-submit">Sign in</button>
+      </form>
+      <div class="cloud-footer"><span>New here?</span> <button type="button">Create account</button></div>`;
     document.body.append(dialog); dialog.showModal();
     dialog.onclose = () => { dialog.remove(); account.focus(); };
-    dialog.querySelector('[type=button]').onclick = () => dialog.close();
+    dialog.querySelector('.cloud-close').onclick = () => dialog.close();
+    const toggle = dialog.querySelector('.cloud-footer button');
+    let signup = false;
+    toggle.onclick = () => {
+      signup = !signup;
+      dialog.querySelector('h2').textContent = signup ? 'Create an account' : 'Sync your worksheet';
+      dialog.querySelector('.cloud-submit').textContent = signup ? 'Create account' : 'Sign in';
+      dialog.querySelector('.cloud-footer span').textContent = signup ? 'Already registered?' : 'New here?';
+      toggle.textContent = signup ? 'Sign in' : 'Create account';
+      dialog.querySelector('[type=password]').autocomplete = signup ? 'new-password' : 'current-password';
+      dialog.querySelector('[role=status]').textContent = '';
+    };
     dialog.querySelector('form').onsubmit = async e => {
       e.preventDefault();
       const buttons = dialog.querySelectorAll('button');
       buttons.forEach(b=>b.disabled=true);
       const [email,password] = dialog.querySelectorAll('input');
       try {
-        const method = e.submitter?.value === 'signup' ? 'signUp' : 'signInWithPassword';
+        const method = signup ? 'signUp' : 'signInWithPassword';
         const {data,error} = await client.auth[method]({email:email.value.trim(),password:password.value});
         if (error) throw error;
         if (data.session) dialog.close();

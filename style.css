@@ -831,3 +831,25 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 #sync-badge:not(:has(#sync-status:not(:empty))) { display: none; }
+
+.cloud-dialog {
+  position: fixed;
+  width: min(376px, calc(100% - 32px));
+  max-height: calc(100dvh - 24px);
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 16px 60px rgb(0 0 0 / .24);
+}
+.cloud-dialog h2 { margin: 0 32px 20px 0; font-size: 19px; letter-spacing: -.025em; }
+.cloud-dialog button { font: inherit; cursor: pointer; }
+.cloud-close { position: absolute; right: 12px; top: 12px; width: 36px; height: 36px; background: transparent; color: var(--text-secondary); border: 0; border-radius: 6px; }
+.cloud-dialog .cloud-close { font-size: 22px; }
+.cloud-dialog form { gap: 14px; }
+.cloud-dialog label { font-size: 13px; font-weight: 500; }
+.cloud-dialog input { margin: 5px 0 0; padding: 0 11px; height: 42px; background: var(--bg-subtle); border-color: var(--border-strong); font: inherit; font-size: 16px; }
+.cloud-dialog input:focus-visible { outline: 2px solid var(--text-secondary); outline-offset: 1px; }
+.cloud-dialog [role=status]:empty { display: none; }
+.cloud-dialog .cloud-submit { background: var(--accent); color: var(--bg); border: 0; border-radius: 6px; min-height: 42px; font-size: 14px; font-weight: 600; }
+.cloud-footer { margin-top: 15px; border-top: 1px solid var(--border); padding-top: 10px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; color: var(--text-secondary); }
+.cloud-footer button { padding: 6px 2px; border: 0; color: var(--text-primary); background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.cloud-close:hover { background: var(--bg-subtle); }
