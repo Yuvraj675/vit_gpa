@@ -7,7 +7,7 @@ test('imports legacy work and rejects damaged backups atomically', async ({page}
   await upload([row]);
   await expect(page.getByLabel('Subject name 1',{exact:true})).toHaveValue('Physics');
   await upload([row,null]);
-  await expect(page.locator('#message')).toContainText('Import failed');
+  await expect(page.locator('#worksheet-feedback')).toContainText('Import failed');
   await page.reload();
   await expect(page.locator('.row')).toHaveCount(8);
   await expect(page.getByLabel('Grade 1',{exact:true})).toHaveValue('0');

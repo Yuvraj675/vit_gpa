@@ -131,9 +131,17 @@
     dialog.innerHTML = `
       <h2 id="auth-title">Sync your worksheet</h2>
       <button class="cloud-close" type="button" aria-label="Close dialog">×</button>
-      <form>
-        <label>Email<input type="email" autocomplete="email" required autofocus></label>
-        <label>Password<input type="password" autocomplete="current-password" required></label>
+      <form novalidate>
+        <div class="auth-field">
+          <label for="auth-email">Email</label>
+          <input id="auth-email" type="email" autocomplete="email" aria-describedby="auth-email-error" required autofocus>
+          <p id="auth-email-error" class="auth-field-error" aria-live="polite"></p>
+        </div>
+        <div class="auth-field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" autocomplete="current-password" aria-describedby="auth-password-error" required>
+          <p id="auth-password-error" class="auth-field-error" aria-live="polite"></p>
+        </div>
         <p role="status" class="auth-feedback"></p>
         <button class="cloud-submit">Sign in</button>
         <button class="cloud-forgot" type="button">Forgot password?</button>
@@ -151,11 +159,17 @@
     const submit = dialog.querySelector('.cloud-submit');
     const feedback = dialog.querySelector('.auth-feedback');
     const form = dialog.querySelector('form');
-    form.oninput = () => {
+    form.oninput = event => {
+      if (event.target.matches('input')) fieldError(event.target, '');
       if (feedback.dataset.state === 'error') feedback.textContent = '';
     };
     const forgot = dialog.querySelector('.cloud-forgot');
     const [email,password] = form.querySelectorAll('input');
+    function fieldError(input, message) {
+      el(input.id + '-error').textContent = message;
+      if (message) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    }
     let mode = initialMode;
     const labels = {signin:'Sign in', signup:'Create account', reset:'Send reset link', update:'Save new password'};
     function setMode(next) {
@@ -170,12 +184,13 @@
       password.required = !resetting;
       password.autocomplete = mode === 'signin' ? 'current-password' : 'new-password';
       password.minLength = mode === 'signin' ? 0 : 6;
-      password.parentElement.firstChild.textContent = updating ? 'New password' : 'Password';
+      password.labels[0].textContent = updating ? 'New password' : 'Password';
       forgot.hidden = mode !== 'signin';
       toggle.parentElement.hidden = updating;
       toggle.previousElementSibling.textContent = mode === 'signin' ? 'New here?' : mode === 'signup' ? 'Already registered?' : '';
       toggle.textContent = mode === 'signin' ? 'Create account' : 'Back to sign in';
       feedback.textContent = '';
+      for (const field of [email,password]) fieldError(field, '');
       (updating ? password : email).focus();
     }
     toggle.onclick = () => setMode(mode === 'signin' ? 'signup' : 'signin');
@@ -184,6 +199,19 @@
     dialog.querySelector('form').onsubmit = async e => {
       e.preventDefault();
       if (submit.disabled) return;
+      feedback.textContent = '';
+      const emailError = !email.required ? '' : email.validity.valueMissing ?
+        'Enter your email address.' : email.validity.typeMismatch ?
+        'Enter an email address with an @, such as name@example.com.' : '';
+      const passwordError = !password.required ? '' : !password.value ?
+        'Enter your password.' : password.value.length < password.minLength ?
+        'Use at least 6 characters.' : '';
+      fieldError(email, emailError);
+      fieldError(password, passwordError);
+      if (emailError || passwordError) {
+        (emailError ? email : password).focus();
+        return;
+      }
       submit.disabled = toggle.disabled = forgot.disabled = true;
       submit.setAttribute('aria-busy','true');
       submit.textContent = mode === 'signin' ? 'Signing in…' : 'Working…';
@@ -211,7 +239,7 @@
         else dialog.querySelector('p').textContent = 'Check your email to confirm your account.';
       } catch (error) {
         feedback.dataset.state = 'error';
-        feedback.textContent = error.code === 'invalid_credentials' ? 'Incorrect email or password. Check both and try again.' : error.message;
+        feedback.textContent = error.code === 'invalid_credentials' ? 'Incorrect email or password. Check both and try again.' : error.message || 'Could not complete the request. Try again.';
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
           form.animate([0,-4,4,-2,2,0].map(x=>({transform:'translateX('+x+'px)'})), {duration:280});
         }

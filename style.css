@@ -944,3 +944,11 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
   #guest-note { margin-inline-end: auto; }
 }
 #account { width: auto; flex-shrink: 0; white-space: nowrap; }
+
+.cloud-dialog input[aria-invalid=true] { border-color: var(--feedback-error); }
+.cloud-dialog .auth-field-error, #worksheet-feedback {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.cloud-dialog .auth-field-error, #worksheet-feedback[data-state=error] { color: var(--feedback-error); }
+.auth-field-error:empty, #worksheet-feedback:empty { margin: 0; }

@@ -82,6 +82,7 @@ function display() {
   projectTarget();
 }
 function changed() {
+  worksheetFeedback('');
   calculated = false; display(); el('message').dataset.state = ''; el('message').textContent = ''; persist();
   window.dispatchEvent(new Event('worksheet-edit'));
 }
@@ -109,10 +110,15 @@ el('export').onclick = () => {
   link.download = 'vit-gpa.json'; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 el('import').onclick = () => el('file').click();
+function worksheetFeedback(message, error = false) {
+  const status = el('worksheet-feedback');
+  status.dataset.state = error ? 'error' : '';
+  status.textContent = message;
+}
 el('file').onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
-  try { const candidate = decodeSheet(JSON.parse(await file.text())); sheet = candidate; render(); changed(); el('message').textContent = 'Worksheet imported.'; }
-  catch (error) { el('message').dataset.state = 'error'; el('message').textContent = 'Import failed. '+error.message; }
+  try { const candidate = decodeSheet(JSON.parse(await file.text())); sheet = candidate; render(); changed(); worksheetFeedback('Worksheet imported.'); }
+  catch (error) { worksheetFeedback('Import failed. '+error.message, true); }
   e.target.value = '';
 };
 function updateThemeControl() {
