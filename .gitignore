@@ -27,3 +27,12 @@ Thumbs.db
 
 # Local screenshot from the previous design
 /preview.png
+
+# Local agent tooling and implementation notes
+/.agents/
+/.claude/
+/.codex/
+/AGENTS.md
+/CLAUDE.md
+/skills-lock.json
+/IMPLEMENTATION_PLAN.md
